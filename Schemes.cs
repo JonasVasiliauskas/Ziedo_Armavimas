@@ -227,6 +227,15 @@ namespace MonolitoArmavimas
             Title(g, "Vaizdas iš šono – ilgas strypas");
             Box(g, 20, 80, 380, 90, Part);
             Text(g, "juosta", 26, 84, Hint, 7.5f);
+            if (Sel("NoLap", 0) == 1)
+            {
+                // v1.8: sandūrų nedaryti – vientisas strypas per visą juostą
+                using (Pen p = new Pen(Bar, 2.4f)) g.DrawLine(p, 30, 124, 390, 124);
+                DimH(g, 30, 390, 60, "vientisas – visas juostos ilgis", Orange);
+                Text(g, "Sandūros nedaromos: išilginiai vientisi per visą juostos ilgį.", 12, 220, Ink, 7.5f);
+                Text(g, "L_max ir k netaikomi.", 12, 234, Hint, 7.5f);
+                return;
+            }
             using (Pen p = new Pen(Bar, 2.4f))
             {
                 g.DrawLine(p, 30, 120, 250, 120);

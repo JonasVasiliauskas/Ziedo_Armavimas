@@ -2,6 +2,7 @@
 //  Užpildymo betono armavimas – komponento dialogas, STRUCTUS stilius
 //  VERSIJA – žr. UbInfo.VERSIJA (Info.cs)
 //
+//  v1.8 (2026-12-01): Sandūros – „Daryti / Nedaryti“.
 //  v1.4 (2026-12-01): tuščių laukų numatytosios reikšmės (kaip komponente); kablys – iš rebar katalogo.
 //  v1.3 (2026-12-01): STRUCTUS komponentų stilius – skirtukai po temą su schemomis:
 //                    Bendra | Išilginiai | O apkaba | Kopėtėlės | C strypai | Sandūros | Apie;
@@ -101,11 +102,14 @@ namespace MonolitoArmavimas
         private void BuildLapTab(TabPage page)
         {
             GroupBox box = NewBox("Sandūros");
+            AddCombo("Sandūros", "NoLap", new string[] { "Daryti", "Nedaryti" });
             AddRow("L_max – didžiausias strypo ilgis, mm", "MaxBarLen", "Distance", "12000");
             AddRow("k – užleidimas l_s = k·Ø", "LapFactor", "Double", "50");
             FinishBox(page, box,
                 "Galioja visiems išilginiams strypams (O apkabos ir kopėtėlių). " +
-                "Ilgesnis nei L_max strypas dalijamas į kelis, gretimi persidengia l_s = k·Ø.");
+                "Ilgesnis nei L_max strypas dalijamas į kelis, gretimi persidengia l_s = k·Ø.\n\n" +
+                "Nedaryti – išilginiai vientisi per visą juostos ilgį (pvz. kai strypams neduodama pozicijų ir " +
+                "imamas tik bendras kiekis); L_max ir k tada netaikomi.");
         }
 
         private static string AboutText()

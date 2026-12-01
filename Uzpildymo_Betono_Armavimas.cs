@@ -1,8 +1,9 @@
 ﻿// =====================================================================
 //  Užpildymo betono armavimas – Tekla Structures 2026 komponentas
 //
-//  VERSIJA v1.7 (2026-12-01)
+//  VERSIJA v1.8 (2026-12-01)
 //  Versijų istorija:
+//  v1.8 (2026-12-01) Sandūros: „Daryti / Nedaryti“ (NoLap) – nedarant išilginiai vientisi per visą juostą (pvz. be pozicijų, tik bendras kiekis).
 //  v1.7 (2026-12-01) Kai siūlės abiejose juostos pusėse sutampa – − pusės C paslenkamas per Ø išilgai juostos (anksčiau gulėjo ant + pusės C).
 //  v1.6 (2026-12-01) Užleidimas l_s = k·Ø ir savas kablio ilgis l_k·Ø – nuo VARDINIO Ø (anksčiau nuo katalogo faktinio, Ø12 → 14).
 //  v1.5 (2026-12-01) Dialogo laukai vėl susieti su Tekla (anksčiau Modify / Get reikšmių neperduodavo – žr. StructusForma v1.5).
@@ -56,6 +57,7 @@ namespace MonolitoArmavimas
         [StructuresField("OMinWidth")]  public double OMinWidth;
         [StructuresField("MaxBarLen")]  public double MaxBarLen;
         [StructuresField("LapFactor")]  public double LapFactor;
+        [StructuresField("NoLap")]      public int    NoLap;       // v1.8: 0 – daryti sandūras, 1 – nedaryti (vientisi strypai)
 
         // O apkaba – išilginiai
         [StructuresField("OLGrade")]    public string OLGrade;
@@ -127,6 +129,7 @@ namespace MonolitoArmavimas
         int _mode;
         bool _useStrip, _useC;
         double _cover, _oMinWidth, _maxBarLen, _lapFactor;
+        bool _noLap;
         int _nTop, _nBot, _nSide;
         double _oSpacing, _hookAngle, _hookFactor, _krSpacing, _kGap;
         string _slabPrefix;
@@ -214,6 +217,7 @@ namespace MonolitoArmavimas
             _oMinWidth = Dbl(_data.OMinWidth, 150);
             _maxBarLen = Dbl(_data.MaxBarLen, 12000);
             _lapFactor = Dbl(_data.LapFactor, 50);
+            _noLap     = Int(_data.NoLap, 0) != 0;
 
             _ol = Spec(_data.OLGrade, _data.OLSize, _data.OLClass, _data.OLName, _data.OLPrefix, "12", "Išilginis", "I");
             _nTop  = Math.Max(2, Int(_data.NTop, 2));
@@ -543,7 +547,7 @@ namespace MonolitoArmavimas
         {
             List<double[]> list = new List<double[]>();
             double L = y1 - y0, lap = _lapFactor * d;
-            if (_maxBarLen <= lap + 100 || L <= _maxBarLen)
+            if (_noLap || _maxBarLen <= lap + 100 || L <= _maxBarLen)   // v1.8: „Nedaryti“ – vientisas strypas
             {
                 list.Add(new double[] { y0, y1 });
                 return list;

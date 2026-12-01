@@ -1,6 +1,7 @@
 ﻿// =====================================================================
 //  STRUCTUS komponentų dialogų bazė (Windows Forms) – bendra abiem Monolito_Armavimas komponentams
 //
+//  v1.8 (2026-12-01): numatytosios įrašomos ir perjungus skirtuką (neaktyvaus skirtuko laukus Tekla užpildo tik jį atidarius).
 //  v1.5 (2026-12-01): PATAISA – susieti valdikliai laikomi protected laukuose b00…b79 (Tekla juos ieško tik tarp klasės
 //                    laukų – anksčiau Modify / Get reikšmių neperduodavo); nebekuriamas naujas structuresExtender (Modify / Get
 //                    neperduodavo reikšmių); teksto laukai susieti per „Text“ (kaip etalone).
@@ -143,6 +144,13 @@ namespace MonolitoArmavimas
             AttributesLoadedFromModel += later;
             VisibleChanged += delegate { if (Visible) later(this, EventArgs.Empty); };
             getLater = later;
+            // v1.8: neaktyvaus skirtuko laukus Tekla (data binding) užpildo tik jį atidarius – dažnai tuščiais.
+            // Todėl perjungus skirtuką numatytosios įrašomos dar kartą (iškart po perjungimo ir po 300 ms).
+            tabs.SelectedIndexChanged += delegate
+            {
+                if (IsHandleCreated) BeginInvoke((MethodInvoker)FillDefaults);
+                t1.Stop(); t1.Start();
+            };
 
             ResumeLayout(false);
             PerformLayout();

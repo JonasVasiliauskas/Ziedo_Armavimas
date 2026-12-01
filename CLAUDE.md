@@ -40,8 +40,8 @@ Data: 2026-12-01. Paskutinė versija: **Monolito_Armavimas v1.1** (`Monolito_Arm
 
 | Komponentas | Versija | Įvestis | Žymė | Raidės | Būsena |
 |---|---|---|---|---|---|
-| `Uzpildymo_Betono_Armavimas` | v1.7 (2026-12-01) | 1 juosta | `STRUCTUS_UB_ARMAV` | UA | v1.7 įdiegtas; abiejų pusių C nebesutampa; patikrinta per API: dialogas, O, kopėtėlės, be C, vienos pusės plokštės, sandūros (600) |
-| `Monolitiniu_Ruozu_Kampu_Armavimas` | v1.5 (2026-12-01) | 2 juostos | `STRUCTUS_MR_KAMPAI` | KA | v1.5 įdiegtas; patikrinta per API: L 90°/60° (A, B), T (abi tvarkos), skirtingi aukščiai, kojelių apkirpimas |
+| `Uzpildymo_Betono_Armavimas` | v1.8 (2026-12-01) | 1 juosta | `STRUCTUS_UB_ARMAV` | UA | v1.7 įdiegtas; abiejų pusių C nebesutampa; patikrinta per API: dialogas, O, kopėtėlės, be C, vienos pusės plokštės, sandūros (600) |
+| `Monolitiniu_Ruozu_Kampu_Armavimas` | v1.6 (2026-12-01) | 2 juostos | `STRUCTUS_MR_KAMPAI` | KA | v1.5 įdiegtas; patikrinta per API: L 90°/60° (A, B), T (abi tvarkos), skirtingi aukščiai, kojelių apkirpimas |
 | `HC_Diafragma_C` (senas, atskiras `HcDiafragmaC.dll`) | v2.0 | 1 juosta | `STRUCTUS_HC_DIAFR` | HD | Paliekamas, kol modeliuose yra senų; po to pašalinti |
 
 Projekto failai: `Monolito_Armavimas.csproj`, `Uzpildymo_Betono_Armavimas.cs`, `Uzpildymo_Betono_Armavimas_Forma.cs`,
@@ -189,4 +189,5 @@ Klaidas taisyti pagal Error List.
 | 2026-12-01 | 144 | C sutapimas – šalia per Ø | UA v1.7: ShiftOpposingC – − pusės C, kurio siūlė sutampa su + pusės (|Δy| < Ø), paslenkamas per faktinį Ø išilgai juostos (prie galo – į kitą pusę); pranešime – kiek. Build 0/0. Neįdiegta – Tekla atidaryta |
 | 2026-12-01 | 145 | Uždariau, diek | Įdiegta UA v1.7, DLL sutampa su build. Laukiama Teklos – patikra per API (O2, K2, K1) |
 | 2026-12-01 | 146 | Atidarytas, tikrink (UA v1.7) | Per API: O2, K2, K1 – − pusės C paslinkti per 14 mm (−58776 vs −58790), nebesutampa ✅. Pastaba: 20 mm bandomojoje siūlėje paslinktas strypas ~11 mm įlenda į plokštės kraštą (sutarta – ne per vidurį) |
+| 2026-12-01 | 147 | Palik galimybę nedaryti sandūrų | UA v1.8: „Sandūros: Daryti / Nedaryti“ (NoLap, numatyta Daryti) – nedarant išilginiai vientisi; schema rodo vientisą strypą. Tušti laukai dialoge: neaktyvaus skirtuko laukus Tekla užpildo (tuščiais) tik jį atidarius – numatytosios dabar įrašomos ir perjungus skirtuką (KA v1.6). Build 0/0, neįdiegta |
 | | | | |

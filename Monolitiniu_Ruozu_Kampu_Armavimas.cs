@@ -1,8 +1,9 @@
 ﻿// =====================================================================
 //  Monolitinių ruožų kampų armavimas – Tekla Structures 2026 komponentas
 //
-//  VERSIJA v1.5 (2026-12-01)
+//  VERSIJA v1.6 (2026-12-01)
 //  Versijų istorija:
+//  v1.6 (2026-12-01) Dialogas: numatytosios įrašomos ir perjungus skirtuką (StructusForma v1.8); skaičiavimai nepakeisti.
 //  v1.5 (2026-12-01) Galo tolerancija pagal kampą (ne 90° L kampas nebeatpažįstamas kaip T); kojelės apkerpamos ties juostos galu (− sluoksnis), pranešime – kiek.
 //  v1.4 (2026-12-01) Dialogo laukai vėl susieti su Tekla (anksčiau Modify / Get reikšmių neperduodavo – žr. StructusForma v1.5).
 //  v1.3 (2026-12-01) L kampas, variantas A: išorė(1)–vidus(2) ir vidus(1)–išorė(2) išorinės kojelės atitrauktos per Ø nuo
