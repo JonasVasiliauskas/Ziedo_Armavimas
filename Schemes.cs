@@ -333,8 +333,8 @@ namespace MonolitoArmavimas
             float y = 258;
             Text(g, "Lankstinys (grupė iš 2 strypų)", 12, y, Ink, 8f, true);
             string grade = Val("KGrade"), size = Val("KSize"), cls = Val("KClass"), name = Val("KName"), pref = Val("KPrefix");
-            Text(g, "Markė / Ø:  " + (grade ?? "B500B") + "  Ø" + (size ?? "12"), 20, y + 18, grade != null || size != null ? Orange : Hint, 8f);
-            Text(g, "Klasė:  " + (cls ?? "8") + "     Pavadinimas:  " + (name ?? "Kampo lankstinys"), 20, y + 34, cls != null || name != null ? Orange : Hint, 8f);
+            Text(g, "Armatūros klasė / Ø:  " + (grade ?? "B500B") + "  Ø" + (size ?? "12"), 20, y + 18, grade != null || size != null ? Orange : Hint, 8f);
+            Text(g, "Teklos klasė:  " + (cls ?? "8") + "     Pavadinimas:  " + (name ?? "Kampo lankstinys"), 20, y + 34, cls != null || name != null ? Orange : Hint, 8f);
             Text(g, "Prefiksas:  " + (pref ?? "KL") + "     Lenkimo spindulys – iš katalogo", 20, y + 50, pref != null ? Orange : Hint, 8f);
         }
 

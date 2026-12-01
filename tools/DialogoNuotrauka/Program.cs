@@ -20,15 +20,10 @@ static class P
         Directory.CreateDirectory(outDir);
         Application.EnableVisualStyles();
 
+        // v1.9: laukai – numatytosios (FillDefaults); „Tik O apkaba“ + C „Nedėti“ – matyti pilki (nenaudojami) laukai
         int n = Shoot(new UbForma(), "UA", outDir, new Dictionary<string, string>
         {
-            { "UseStrip", "1" }, { "UseC", "1" }, { "Mode", "0" }, { "Cover", "25" }, { "OMinWidth", "150" },
-            { "OLGrade", "B500B" }, { "OLSize", "12" }, { "OLClass", "8" }, { "OLName", "Išilginis" }, { "OLPrefix", "I" },
-            { "NTop", "2" }, { "NBot", "3" }, { "NSide", "1" },
-            { "OSGrade", "B500B" }, { "OSSize", "8" }, { "OSpacing", "200" }, { "HookAngle", "135" }, { "HookFactor", "10" },
-            { "KRSize", "6" }, { "KRSpacing", "300" }, { "KLSize", "12" }, { "KGap", "25" },
-            { "SlabPrefix", "Gs.Pl.K" }, { "CSize", "12" }, { "LTop", "1500" }, { "LBot", "1500" }, { "MaxGap", "150" },
-            { "MaxBarLen", "12000" }, { "LapFactor", "50" },
+            { "UseStrip", "1" }, { "UseC", "0" }, { "Mode", "1" },
         });
         n += Shoot(new KaForma(), "KA", outDir, new Dictionary<string, string>
         {

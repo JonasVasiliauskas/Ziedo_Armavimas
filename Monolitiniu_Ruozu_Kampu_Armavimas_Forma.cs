@@ -2,6 +2,7 @@
 //  Monolitinių ruožų kampų armavimas – komponento dialogas, STRUCTUS stilius
 //  VERSIJA – žr. KaInfo.VERSIJA (Info.cs)
 //
+//  v1.7 (2026-12-01): „Plieno markė“ → „Armatūros klasė“, „Klasė“ → „Teklos klasė“ (bendra StructusForma dalis).
 //  v1.3 (2026-12-01): tuščių laukų numatytosios reikšmės (kaip komponente).
 //  v1.2 (2026-12-01): STRUCTUS komponentų stilius – skirtukai su schemomis: Mazgas | Atitraukimai | Strypai | Apie.
 //                    Atributų vardai nepakeisti.

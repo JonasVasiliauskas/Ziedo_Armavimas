@@ -1,8 +1,11 @@
 ﻿// =====================================================================
 //  Užpildymo betono armavimas – Tekla Structures 2026 komponentas
 //
-//  VERSIJA v1.8 (2026-12-01)
+//  VERSIJA v1.9 (2026-12-01)
 //  Versijų istorija:
+//  v1.9 (2026-12-01) Numatytosios pagal Emilijos rankinius karkasus: išilginiai Ø12 kl. 193 „Armatūra“; apkaba Ø6 kl. 350
+//                    „Lankstinys“, žingsnis 250; kopėtėlės Ø12 kl. 193, strypeliai Ø6 kl. 194 „Armatūra“, žingsnis 150;
+//                    C Ø12 kl. 336, kojelės 1700 / 1700; numeravimo prefiksai tušti. Dialogas: nenaudojamų strypų laukai pilki.
 //  v1.8 (2026-12-01) Sandūros: „Daryti / Nedaryti“ (NoLap) – nedarant išilginiai vientisi per visą juostą (pvz. be pozicijų, tik bendras kiekis).
 //  v1.7 (2026-12-01) Kai siūlės abiejose juostos pusėse sutampa – − pusės C paslenkamas per Ø išilgai juostos (anksčiau gulėjo ant + pusės C).
 //  v1.6 (2026-12-01) Užleidimas l_s = k·Ø ir savas kablio ilgis l_k·Ø – nuo VARDINIO Ø (anksčiau nuo katalogo faktinio, Ø12 → 14).
@@ -219,35 +222,36 @@ namespace MonolitoArmavimas
             _lapFactor = Dbl(_data.LapFactor, 50);
             _noLap     = Int(_data.NoLap, 0) != 0;
 
-            _ol = Spec(_data.OLGrade, _data.OLSize, _data.OLClass, _data.OLName, _data.OLPrefix, "12", "Išilginis", "I");
+            // v1.9: numatytosios – pagal Emilijos rankinius karkasus (TEST_EJ); prefiksai tušti
+            _ol = Spec(_data.OLGrade, _data.OLSize, _data.OLClass, _data.OLName, _data.OLPrefix, "12", 193, "Armatūra", "");
             _nTop  = Math.Max(2, Int(_data.NTop, 2));
             _nBot  = Math.Max(2, Int(_data.NBot, 2));
             _nSide = Math.Max(0, Int(_data.NSide, 0));
-            _os = Spec(_data.OSGrade, _data.OSSize, _data.OSClass, _data.OSName, _data.OSPrefix, "8", "Apkaba", "A");
-            _oSpacing   = Dbl(_data.OSpacing, 200);
+            _os = Spec(_data.OSGrade, _data.OSSize, _data.OSClass, _data.OSName, _data.OSPrefix, "6", 350, "Lankstinys", "");
+            _oSpacing   = Dbl(_data.OSpacing, 250);
             _hookAngle  = Dbl(_data.HookAngle, 135);
             _hookFactor = Dbl(_data.HookFactor, 0);   // 0 – standartinis kablys iš rebar katalogo
 
-            _kl = Spec(_data.KLGrade, _data.KLSize, _data.KLClass, _data.KLName, _data.KLPrefix, "12", "Kopėtėlės", "K");
-            _kr = Spec(_data.KRGrade, _data.KRSize, _data.KRClass, _data.KRName, _data.KRPrefix, "6", "Kopėtėlių strypelis", "S");
-            _krSpacing = Dbl(_data.KRSpacing, 300);
+            _kl = Spec(_data.KLGrade, _data.KLSize, _data.KLClass, _data.KLName, _data.KLPrefix, "12", 193, "Armatūra", "");
+            _kr = Spec(_data.KRGrade, _data.KRSize, _data.KRClass, _data.KRName, _data.KRPrefix, "6", 194, "Armatūra", "");
+            _krSpacing = Dbl(_data.KRSpacing, 150);
             _kGap      = Dbl(_data.KGap, 25);
 
             _slabPrefix = Str(_data.SlabPrefix, "Gs.Pl.K");
-            _c = Spec(_data.CGrade, _data.CSize, _data.CClass, _data.CName, _data.CPrefix, "12", "Lankstinys", "C");
-            _lTop   = Dbl(_data.LTop, 1500);
-            _lBot   = Dbl(_data.LBot, 1500);
+            _c = Spec(_data.CGrade, _data.CSize, _data.CClass, _data.CName, _data.CPrefix, "12", 336, "Lankstinys", "");
+            _lTop   = Dbl(_data.LTop, 1700);
+            _lBot   = Dbl(_data.LBot, 1700);
             _maxGap = Dbl(_data.MaxGap, 150);
             _reach  = Dbl(_data.Reach, 300);
         }
 
         BarSpec Spec(string grade, string size, int cls, string name, string prefix,
-                     string dSize, string dName, string dPrefix)
+                     string dSize, int dClass, string dName, string dPrefix)
         {
             BarSpec s = new BarSpec();
             s.Grade  = Str(grade, "B500B");
             s.Size   = Str(size, dSize);
-            s.Class  = Int(cls, 8);
+            s.Class  = Int(cls, dClass);
             s.Name   = Str(name, dName);
             s.Prefix = Str(prefix, dPrefix);
             return s;

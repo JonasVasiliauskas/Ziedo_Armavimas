@@ -40,8 +40,8 @@ Data: 2026-12-01. Paskutinė versija: **Monolito_Armavimas v1.1** (`Monolito_Arm
 
 | Komponentas | Versija | Įvestis | Žymė | Raidės | Būsena |
 |---|---|---|---|---|---|
-| `Uzpildymo_Betono_Armavimas` | v1.8 (2026-12-01) | 1 juosta | `STRUCTUS_UB_ARMAV` | UA | v1.7 įdiegtas; abiejų pusių C nebesutampa; patikrinta per API: dialogas, O, kopėtėlės, be C, vienos pusės plokštės, sandūros (600) |
-| `Monolitiniu_Ruozu_Kampu_Armavimas` | v1.6 (2026-12-01) | 2 juostos | `STRUCTUS_MR_KAMPAI` | KA | v1.5 įdiegtas; patikrinta per API: L 90°/60° (A, B), T (abi tvarkos), skirtingi aukščiai, kojelių apkirpimas |
+| `Uzpildymo_Betono_Armavimas` | v1.9 (2026-12-01) | 1 juosta | `STRUCTUS_UB_ARMAV` | UA | v1.9 įdiegtas (Emilija); naujos numatytosios patikrintos per API (TEST_EJ, 155); pilki laukai – tik nuotraukose be Teklos. Anksčiau per API: dialogas, O, kopėtėlės, be C, vienos pusės plokštės, sandūros (600), NoLap |
+| `Monolitiniu_Ruozu_Kampu_Armavimas` | v1.7 (2026-12-01) | 2 juostos | `STRUCTUS_MR_KAMPAI` | KA | v1.7 įdiegtas (tik etiketės); patikrinta per API: L 90°/60° (A, B), T (abi tvarkos), skirtingi aukščiai, kojelių apkirpimas |
 | `HC_Diafragma_C` (senas, atskiras `HcDiafragmaC.dll`) | v2.0 | 1 juosta | `STRUCTUS_HC_DIAFR` | HD | Paliekamas, kol modeliuose yra senų; po to pašalinti |
 
 Projekto failai: `Monolito_Armavimas.csproj`, `Uzpildymo_Betono_Armavimas.cs`, `Uzpildymo_Betono_Armavimas_Forma.cs`,
@@ -212,4 +212,8 @@ Klaidas taisyti pagal Error List.
 | 2026-12-01 | 149 | Atidarytas, tikrink (NoLap) | Per API TEST_UA_SAND: NoLap=1 – išilginiai vientisi 14950 mm (−59975…−45025) ✅; NoLap=0 – vėl 2 strypai su 600 užleidimu ✅ (grąžinta) |
 | 2026-12-01 | 150 | Taip, užpildyti | Dialogo laukai užpildyti visuose skirtukuose (patvirtino Jonas Tekloje) – UA v1.8 / KA v1.6 patikrinta |
 | 2026-12-01 | 151 | Pushink į GitHub, šiandien baigiam | 4 skyrius – dienos santrauka ir likę darbai; viskas įkelta |
+| 2026-12-01 | 152 | (Emilija) Tęsiu, failai iš GitHub; viską daryk tik bandomajame modelyje | Emilijos kompiuteryje projektas – `C:\TeklaKomponentai\Ziedo_Armavimas_git` (git klonas; git 2.56 įdiegtas). Bandomasis modelis – `C:\TEST_TEKLA_MODEL\TEST_EJ`. `TeklaZvalgas`: rašoma tik į TEST_EJ arba Modelis_2026 (`Bandomasis()`); nauji režimai `kurtika 0` (juostos iš naujo, 10 m už modelio), `deiua <juostos id>`, `detales`, `setid … s:Vardas=tekstas` |
+| 2026-12-01 | 153 | (Emilija) KA / UA testai TEST_EJ (UA v1.6 / KA v1.5) | KA: T1/T2, L60 (L, A), kojelių apkirpimas, LH, B variantas ✅; UA ant tikrų juostų (HC prefiksas modelyje – `HC`, SlabPrefix=HC): O, 2 kopėtėlės, sandūra 600 ✅ |
+| 2026-12-01 | 154 | (Emilija) Pastabos: laukai užpildyti, nenaudojamų – pilki; „Armatūros klasė“ / „Teklos klasė“; numatytosios pagal mano rankinius karkasus TEST_EJ; prefiksai tušti; kablys – katalogas; C kl. 336, kojelės 1700, vienas sluoksnis; numeracija nuo 1; galų lankstinių nereikia | UA v1.9 / KA v1.7, StructusForma v1.9 (`ActiveWhen` – ReadOnly, ne Enabled, kad Tekla susiejimas liktų), csproj 1.9.0; numatytosios: OL/KL Ø12 kl. 193 „Armatūra“, OS Ø6 kl. 350 „Lankstinys“ @250, KR Ø6 kl. 194 „Armatūra“ @150, C Ø12 kl. 336, L_v = L_a = 1700, prefiksai tušti. Build 0/0; nuotraukos (`tools\DialogoNuotrauka` – „Tik O“ + C „Nedėti“) – pilki laukai ✅ |
+| 2026-12-01 | 155 | (Emilija) Uždariau, diek → atsidariau test modelį | Įdiegta (DLL 1.9.0 sutampa). Per API TEST_EJ: naujas UA 1757987 (170 juosta, tušti laukai) – C kl. 336, kojelė ~1700, apkaba Ø6 kl. 350 @250 kablys 135° iš katalogo, išilginiai Ø12 kl. 193 „Armatūra“, prefiksai tušti ✅; Emilijos UA 1722350 po Modify – strypeliai Ø6 kl. 194 @150, įrašyti Ø10 / kl. 1000 išliko ✅. **Pastaba:** seni komponentai su tuščiais laukais persiskaičiavę gauna naujas numatytąsias. Dialogo pilki laukai Tekloje – dar neperžiūrėti |
 | | | | |

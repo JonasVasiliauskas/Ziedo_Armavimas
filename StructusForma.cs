@@ -1,6 +1,8 @@
 ﻿// =====================================================================
 //  STRUCTUS komponentų dialogų bazė (Windows Forms) – bendra abiem Monolito_Armavimas komponentams
 //
+//  v1.9 (2026-12-01): „Plieno markė“ → „Armatūros klasė“, „Klasė“ → „Teklos klasė“ (numatytoji – parametras);
+//                    ActiveWhen – nenaudojamos armatūros laukai pilki ir neredaguojami (ReadOnly), reikšmės lieka.
 //  v1.8 (2026-12-01): numatytosios įrašomos ir perjungus skirtuką (neaktyvaus skirtuko laukus Tekla užpildo tik jį atidarius).
 //  v1.5 (2026-12-01): PATAISA – susieti valdikliai laikomi protected laukuose b00…b79 (Tekla juos ieško tik tarp klasės
 //                    laukų – anksčiau Modify / Get reikšmių neperduodavo); nebekuriamas naujas structuresExtender (Modify / Get
@@ -260,6 +262,7 @@ namespace MonolitoArmavimas
 
         private void RepaintSchemes()
         {
+            UpdateActive();
             foreach (Panel p in schemes) p.Invalidate();
         }
 
@@ -402,12 +405,68 @@ namespace MonolitoArmavimas
             host.Controls.Add(box);
         }
 
+        // ------------------------- Neaktyvūs (pilki) laukai -------------------------
+        // v1.9: nenaudojamos armatūros laukai – pilki ir neredaguojami (ReadOnly, ne Enabled = false – kad Tekla
+        // susiejimas Apply / Modify / Get / Save liktų nepaliestas ir reikšmės neišsitrintų).
+        private readonly Dictionary<string, Label> rowLabels = new Dictionary<string, Label>();
+        private readonly Dictionary<string, ReinforcementCatalog> catalogs = new Dictionary<string, ReinforcementCatalog>();
+        private readonly List<KeyValuePair<Func<bool>, string[]>> activeRules = new List<KeyValuePair<Func<bool>, string[]>>();
+        private Label lastLabel;
+
+        /// <summary>Laukai attrs aktyvūs tik kai active() == true (keli taisyklės tam pačiam laukui – visos turi tenkinti).</summary>
+        protected void ActiveWhen(Func<bool> active, params string[] attrs)
+        {
+            activeRules.Add(new KeyValuePair<Func<bool>, string[]>(active, attrs));
+        }
+
+        /// <summary>Sąrašo pasirinkimas; nepasirinkus – numatytasis punktas (Tag).</summary>
+        protected int Choice(string attribute)
+        {
+            Control c;
+            ComboBox cb = fields.TryGetValue(attribute, out c) ? c as ComboBox : null;
+            if (cb == null) return -1;
+            if (cb.SelectedIndex >= 0) return cb.SelectedIndex;
+            return cb.Tag is int ? (int)cb.Tag : 0;
+        }
+
+        private void UpdateActive()
+        {
+            if (activeRules.Count == 0) return;
+            Dictionary<string, bool> on = new Dictionary<string, bool>();
+            foreach (KeyValuePair<Func<bool>, string[]> r in activeRules)
+            {
+                bool a = r.Key();
+                foreach (string attr in r.Value) on[attr] = (on.ContainsKey(attr) ? on[attr] : true) && a;
+            }
+            foreach (KeyValuePair<string, bool> kv in on)
+            {
+                Control c;
+                if (fields.TryGetValue(kv.Key, out c))
+                {
+                    TextBox t = c as TextBox;
+                    if (t != null && t.ReadOnly == kv.Value)
+                    {
+                        t.ReadOnly = !kv.Value;
+                        t.ForeColor = kv.Value ? SystemColors.WindowText : NOTE;
+                        t.TabStop = kv.Value;
+                    }
+                    ComboBox cb = c as ComboBox;
+                    if (cb != null) cb.ForeColor = kv.Value ? SystemColors.WindowText : NOTE;
+                }
+                Label l;
+                if (rowLabels.TryGetValue(kv.Key, out l)) l.ForeColor = kv.Value ? DARK : Color.FromArgb(170, 170, 170);
+                ReinforcementCatalog cat;
+                if (catalogs.TryGetValue(kv.Key, out cat)) cat.Enabled = kv.Value;
+            }
+        }
+
         protected void NewRow(string label)
         {
             int row = grid.RowCount;
             grid.RowCount = row + 1;
             grid.RowStyles.Add(new RowStyle(SizeType.AutoSize));
             Label l = new Label();
+            lastLabel = l;
             l.Text = label;
             l.ForeColor = DARK;
             l.AutoSize = true;
@@ -430,6 +489,7 @@ namespace MonolitoArmavimas
             structuresExtender.SetBindPropertyName(t, "Text");
             grid.Controls.Add(t, 1, grid.RowCount - 1);
             Keep(attribute, t);
+            rowLabels[attribute] = lastLabel;
             return t;
         }
 
@@ -448,22 +508,25 @@ namespace MonolitoArmavimas
             structuresExtender.SetBindPropertyName(c, "SelectedIndex");
             grid.Controls.Add(c, 1, grid.RowCount - 1);
             Keep(attribute, c);
+            rowLabels[attribute] = lastLabel;
             return c;
         }
 
         // Vieno strypų tipo laukai: markė, dydis (+ „Select“), klasė, pavadinimas, prefiksas.
         // sym – strypo žymėjimas schemoje (pvz. „Ø_C“).
         // Numatytosios: markė B500B, klasė 8 (kaip komponente); dydis, pavadinimas, prefiksas – pagal strypo rūšį.
-        protected void AddBarRows(string p, string sym, string size, string name, string prefix)
+        // v1.9: „Plieno markė“ → „Armatūros klasė“, „Klasė“ → „Teklos klasė“; Teklos klasės numatytoji – parametras.
+        protected void AddBarRows(string p, string sym, string size, string name, string prefix, string cls = "8")
         {
-            TextBox tbGrade = AddRow("Plieno markė", p + "Grade", "String", "B500B");
+            TextBox tbGrade = AddRow("Armatūros klasė", p + "Grade", "String", "B500B");
             int gradeRow = grid.RowCount - 1;
             TextBox tbSize = AddRow(sym + " – skersmuo (dydis)", p + "Size", "String", size);
-            AddRow("Klasė", p + "Class", "Integer", "8");
+            AddRow("Teklos klasė", p + "Class", "Integer", cls);
             AddRow("Pavadinimas", p + "Name", "String", name);
             AddRow("Numeravimo prefiksas", p + "Prefix", "String", prefix);
 
             ReinforcementCatalog cat = new ReinforcementCatalog();
+            catalogs[p + "Grade"] = cat;
             cat.Anchor = AnchorStyles.Left | AnchorStyles.Top;
             cat.Margin = new Padding(6, 2, 0, 2);
             cat.SelectClicked += delegate

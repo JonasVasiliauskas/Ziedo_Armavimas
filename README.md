@@ -4,12 +4,20 @@ Viename `Monolito_Armavimas.dll`:
 
 | Komponentas | Versija | Įvestis | Žymė | Raidės |
 |---|---|---|---|---|
-| `Uzpildymo_Betono_Armavimas` | v1.4 | 1 juosta | `STRUCTUS_UB_ARMAV` | UA |
-| `Monolitiniu_Ruozu_Kampu_Armavimas` | v1.3 | 2 juostos | `STRUCTUS_MR_KAMPAI` | KA |
+| `Uzpildymo_Betono_Armavimas` | v1.9 | 1 juosta | `STRUCTUS_UB_ARMAV` | UA |
+| `Monolitiniu_Ruozu_Kampu_Armavimas` | v1.7 | 2 juostos | `STRUCTUS_MR_KAMPAI` | KA |
 
-**Abu – parašyti, Tekloje NEIŠBANDYTI.**
+**Abu patikrinti Tekloje per Open API** (žr. `CLAUDE.md`, 3 ir 9 skyriai).
 
 ## Pakeitimai
+
+UA v1.9 / KA v1.7 (2026-12-01): „Plieno markė“ → „Armatūros klasė“, „Klasė“ → „Teklos klasė“; nenaudojamos armatūros
+laukai pilki (reikšmės lieka). UA numatytosios: išilginiai ir kopėtėlių išilginiai Ø12, Teklos klasė 193, „Armatūra“;
+apkaba Ø6, kl. 350, „Lankstinys“, žingsnis 250, kablys iš katalogo; strypeliai Ø6, kl. 194, „Armatūra“, žingsnis 150;
+C Ø12, kl. 336, kojelės 1700 / 1700; numeravimo prefiksai tušti. Seni komponentai su tuščiais laukais persiskaičiavę
+gauna naujas numatytąsias.
+
+UA v1.7–v1.8 / KA v1.4–v1.6: žr. `CLAUDE.md` žurnalą (C nebesutampa, sandūros Daryti / Nedaryti, laukų užpildymas).
 
 UA v1.4 / KA v1.3 (2026-12-01): dialoge tuštiems laukams – numatytosios reikšmės (B500B, klasė 8 …, kaip komponente);
 O apkabos kablys – standartinis Teklos 90 / 135 / 180° (ilgis ir spindulys iš rebar katalogo), savas ilgis tik įrašius l_k;
