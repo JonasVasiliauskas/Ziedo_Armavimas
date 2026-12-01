@@ -40,7 +40,7 @@ Data: 2026-12-01. Paskutinė versija: **Monolito_Armavimas v1.1** (`Monolito_Arm
 
 | Komponentas | Versija | Įvestis | Žymė | Raidės | Būsena |
 |---|---|---|---|---|---|
-| `Uzpildymo_Betono_Armavimas` | v1.7 (2026-12-01) | 1 juosta | `STRUCTUS_UB_ARMAV` | UA | v1.6 įdiegtas; patikrinta per API: dialogas, O, kopėtėlės, be C, vienos pusės plokštės, sandūros (600) |
+| `Uzpildymo_Betono_Armavimas` | v1.7 (2026-12-01) | 1 juosta | `STRUCTUS_UB_ARMAV` | UA | v1.7 įdiegtas; abiejų pusių C nebesutampa; patikrinta per API: dialogas, O, kopėtėlės, be C, vienos pusės plokštės, sandūros (600) |
 | `Monolitiniu_Ruozu_Kampu_Armavimas` | v1.5 (2026-12-01) | 2 juostos | `STRUCTUS_MR_KAMPAI` | KA | v1.5 įdiegtas; patikrinta per API: L 90°/60° (A, B), T (abi tvarkos), skirtingi aukščiai, kojelių apkirpimas |
 | `HC_Diafragma_C` (senas, atskiras `HcDiafragmaC.dll`) | v2.0 | 1 juosta | `STRUCTUS_HC_DIAFR` | HD | Paliekamas, kol modeliuose yra senų; po to pašalinti |
 
@@ -187,4 +187,6 @@ Klaidas taisyti pagal Error List.
 | 2026-12-01 | 142 | Paleidau Teklą, tikrink | Per API (ID po perkrovimo nauji): KA v1.5 – L60 atpažįstamas kaip L, 3 strypai, lenkimai betone ✅; T1/T2/LH nepakito ✅; T1 su a₁ = 3000 – kojelės apkirptos 32 mm (c + Ø/2) nuo juostos galų ✅, grąžinta 1000. UA v1.6 – L_max = 2500: užleidimas 600 (= 50·Ø12) ✅, grąžinta 12000 |
 | 2026-12-01 | 143 | Pratestuok UA su modeliuotais atvejais | Sukurta X 346,5–393,5 m, Y −60…−45 m (žemiau modelio): TEST_UA_O2 / K2 / K1 / SAND / BE (juostos + HCS200 plokščių kopijos, siūlės 20 mm). O2 ✅ (O C viduje, C abiejose pusėse); K2 (140) ✅ 1 kopėtėlė per vidurį; SAND (15000) ✅ 2 strypai, užleidimas 600; BE ✅ be C. K1 (80) – tik C + langas „netelpa nė viena kopėtėlė“ (kaip suplanuota). ❌ Kai siūlės abiejose pusėse sutampa – abiejų pusių C kojelės juostoje sutampa (ta pati y, z). Laukia sprendimo |
 | 2026-12-01 | 144 | C sutapimas – šalia per Ø | UA v1.7: ShiftOpposingC – − pusės C, kurio siūlė sutampa su + pusės (|Δy| < Ø), paslenkamas per faktinį Ø išilgai juostos (prie galo – į kitą pusę); pranešime – kiek. Build 0/0. Neįdiegta – Tekla atidaryta |
+| 2026-12-01 | 145 | Uždariau, diek | Įdiegta UA v1.7, DLL sutampa su build. Laukiama Teklos – patikra per API (O2, K2, K1) |
+| 2026-12-01 | 146 | Atidarytas, tikrink (UA v1.7) | Per API: O2, K2, K1 – − pusės C paslinkti per 14 mm (−58776 vs −58790), nebesutampa ✅. Pastaba: 20 mm bandomojoje siūlėje paslinktas strypas ~11 mm įlenda į plokštės kraštą (sutarta – ne per vidurį) |
 | | | | |
