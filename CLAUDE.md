@@ -22,6 +22,7 @@ Data: 2026-12-01. Paskutinė versija: **Monolito_Armavimas v1.1** (`Monolito_Arm
   spalvos `#FF8200` / `#4B5058` / `#787C82`, Segoe UI, versija lango antraštėje, skirtukas „Apie“,
   failų vardai be lietuviškų raidžių (kiekvieno žodžio pirma raidė didžioji), žymės `STRUCTUS_<ĮRANKIS>` (≤ 21 simb.),
   piktograma – 2 raidės per `Piktogramos\Sukurti_piktograma.ps1`.
+- GitHub (privatus): https://github.com/JonasVasiliauskas/Ziedo_Armavimas – kolegė ej912. Po kiekvieno patikrinto žingsnio – commit + push.
 - Darbų lenta (planas + komandų žurnalas, claude.ai, privati – kolega gali neturėti prieigos):
   https://claude.ai/artifact/RMbqCqi3EbEKYjJ9K8DA8h
   Jei prieigos nėra – žurnalą vesti šio failo 9 skyriuje.
@@ -181,4 +182,5 @@ Klaidas taisyti pagal Error List.
 | 2026-12-01 | 137 | Sumodeliavai ant plokščių – lipa | TEST_KA_* juostos buvo padėtos ant esamų HC plokščių (30 m į +X nebuvo tuščia). Perkeltos žemiau viso modelio: Y −68690…−47440 (modelio Y min −37440), X ta pati; KA persiskaičiavo, rezultatai tie patys. Pamoka: tuščią vietą rinktis pagal viso modelio ribas |
 | 2026-12-01 | 138 | Taip, taisyk abi (KA) | KA v1.5: EndAt tolerancija pagal kampą (halfW_kitos / sin θ + halfW_savo · cos θ / sin θ + 50); kojelės apkerpamos iki juostos galo − c − Ø/2, pranešime – kiek. Įdiegta kartu su UA v1.6 (Tekla buvo uždaryta). Laukiama Teklos – patikra per API |
 | 2026-12-01 | 139 | Sukurk GitHub projektą, dalintis su kolege (GitHub ej912) | `git init` + `.gitignore` (bin/obj). gh CLI neįdiegtas, git autorius nenustatytas – laukiama sprendimo; kolegė bus pakviesta kaip ej912 |
+| 2026-12-01 | 140 | Push į https://github.com/JonasVasiliauskas/Ziedo_Armavimas | Pirmas commit (33 failai) įkeltas, main seka origin/main. Kolegė ej912 – pakviečia Jonas: Settings → Collaborators |
 | | | | |
