@@ -1,0 +1,128 @@
+﻿// =====================================================================
+//  Užpildymo betono armavimas – komponento dialogas, STRUCTUS stilius
+//  VERSIJA – žr. UbInfo.VERSIJA (Info.cs)
+//
+//  v1.4 (2026-12-01): tuščių laukų numatytosios reikšmės (kaip komponente); kablys – iš rebar katalogo.
+//  v1.3 (2026-12-01): STRUCTUS komponentų stilius – skirtukai po temą su schemomis:
+//                    Bendra | Išilginiai | O apkaba | Kopėtėlės | C strypai | Sandūros | Apie;
+//                    etiketės prasideda žymėjimu iš schemos. Atributų vardai nepakeisti.
+//  v1.1 (2026-12-01): bendros dalys perkeltos į StructusForma.cs; laukai ir skirtukai nepakeisti.
+//  v1.0 (2026-11-30): pirmoji versija. Skirtukai: Bendra | O apkaba | Kopėtėlės | C strypai | Apie.
+// =====================================================================
+using System;
+using System.Windows.Forms;
+
+namespace MonolitoArmavimas
+{
+    public class UbForma : StructusForma
+    {
+        protected override string FormTitle { get { return UbInfo.TITLE; } }
+        protected override string FormVersion { get { return UbInfo.VERSIJA; } }
+
+        protected override void BuildTabs(TabControl tabs)
+        {
+            BuildGeneralTab(AddTab(tabs, "Bendra", Schemes.UbGeneral));
+            BuildLongTab(AddTab(tabs, "Išilginiai", Schemes.UbO));
+            BuildOTab(AddTab(tabs, "O apkaba", Schemes.UbO));
+            BuildLadderTab(AddTab(tabs, "Kopėtėlės", Schemes.UbLadder));
+            BuildCTab(AddTab(tabs, "C strypai", Schemes.UbC));
+            BuildLapTab(AddTab(tabs, "Sandūros", Schemes.UbLap));
+            AddAboutTab(tabs, AboutText());
+        }
+
+        // ------------------------- Skirtukai -------------------------
+        private void BuildGeneralTab(TabPage page)
+        {
+            GroupBox box = NewBox("Kas dedama ir kaip");
+            AddCombo("Juostos armatūra", "UseStrip", new string[] { "Nedėti", "Dėti" }, 1);
+            AddCombo("C strypai į siūles", "UseC", new string[] { "Nedėti", "Dėti" }, 1);
+            AddCombo("Juostos armavimo būdas", "Mode", new string[] { "Automatinis", "Tik O apkaba", "Tik kopėtėlės" });
+            AddRow("c – apsauginis sluoksnis, mm", "Cover", "Distance", "25");
+            AddRow("b_O – O apkaba nuo pločio, mm", "OMinWidth", "Distance", "150");
+            FinishBox(page, box,
+                "Automatinis: juostos plotis b ≥ b_O ir apkaba telpa → O apkaba; kitaip 2 kopėtėlės prie šonų; " +
+                "netelpa – 1 kopėtėlė per vidurį; netelpa ir ji – klaida. b ≥ b_O, bet O netelpa – kopėtėlės ir pranešimas.\n\n" +
+                "Su C strypais juostos armatūra dedama C viduje (atitraukta per c + Ø_C), išilginiai – C kampuose, " +
+                "apačia – nuo plokštės apačios. Be C – per c nuo juostos paviršių.");
+        }
+
+        private void BuildLongTab(TabPage page)
+        {
+            GroupBox box = NewBox("O apkabos išilginiai strypai");
+            AddBarRows("OL", "Ø_I", "12", "Išilginis", "I");
+            AddRow("n_v – strypų viršuje (≥ 2)", "NTop", "Integer", "2");
+            AddRow("n_a – strypų apačioje (≥ 2)", "NBot", "Integer", "2");
+            AddRow("n_š – kiekviename šone", "NSide", "Integer", "0");
+            FinishBox(page, box,
+                "Kampiniai strypai – C lankstinių kampuose. n_š – papildomi strypai kiekviename šone tarp viršutinio ir apatinio.\n" +
+                "Ilgesni nei L_max – su sandūromis (skirtukas „Sandūros“).");
+        }
+
+        private void BuildOTab(TabPage page)
+        {
+            GroupBox box = NewBox("Apkabos");
+            AddBarRows("OS", "Ø_A", "8", "Apkaba", "A");
+            AddRow("s_A – apkabų žingsnis, mm", "OSpacing", "Distance", "200");
+            AddRow("α – kablio kampas (90 / 135 / 180), °", "HookAngle", "Double", "135");
+            AddRow("l_k – kablio ilgis, ×Ø (tuščia – katalogas)", "HookFactor", "Double");
+            FinishBox(page, box,
+                "Uždara O apkaba su standartiniais kabliais abiejuose galuose – ilgis ir spindulys iš Teklos rebar katalogo " +
+                "pagal markę ir Ø (kaip Tekla rebar taisyklės). Įrašius l_k – savas ilgis l_k·Ø. Papildomų vidinių apkabų nėra.\n" +
+                "Plieno markė – numatyta B500B, kitą galima pasirinkti per Select.");
+        }
+
+        private void BuildLadderTab(TabPage page)
+        {
+            GroupBox box2 = NewBox("Strypeliai (vertikalūs)");
+            AddBarRows("KR", "Ø_S", "6", "Kopėtėlių strypelis", "S");
+            AddRow("s_S – strypelių žingsnis, mm", "KRSpacing", "Distance", "300");
+            FinishBox(page, box2, null);
+
+            GroupBox box1 = NewBox("Išilginiai strypai (viršus ir apačia)");
+            AddBarRows("KL", "Ø_K", "12", "Kopėtėlės", "K");
+            AddRow("g_k – mažiausias tarpas, mm", "KGap", "Distance", "25");
+            FinishBox(page, box1, null);
+        }
+
+        private void BuildCTab(TabPage page)
+        {
+            GroupBox box = NewBox("C lankstiniai siūlėse");
+            AddRow("Plokščių prefiksas", "SlabPrefix", "String", "Gs.Pl.K");
+            AddBarRows("C", "Ø_C", "12", "Lankstinys", "C");
+            AddRow("L_v – viršutinė kojelė, mm", "LTop", "Distance", "1500");
+            AddRow("L_a – apatinė kojelė, mm (0 – L)", "LBot", "Distance", "1500");
+            AddRow("t_max – siūlė tarp plokščių, mm", "MaxGap", "Distance", "150");
+            AddRow("r – plokštės galas iki juostos, mm", "Reach", "Distance", "300");
+            FinishBox(page, box,
+                "Plokštės randamos abiejose juostos pusėse. Kojelės – nuo lenkimo išorės. " +
+                "Kiekvienos pusės C nugarėlė – priešingame juostos šone. Pasislinkus tik plokštėms – Modify.");
+        }
+
+        private void BuildLapTab(TabPage page)
+        {
+            GroupBox box = NewBox("Sandūros");
+            AddRow("L_max – didžiausias strypo ilgis, mm", "MaxBarLen", "Distance", "12000");
+            AddRow("k – užleidimas l_s = k·Ø", "LapFactor", "Double", "50");
+            FinishBox(page, box,
+                "Galioja visiems išilginiams strypams (O apkabos ir kopėtėlių). " +
+                "Ilgesnis nei L_max strypas dalijamas į kelis, gretimi persidengia l_s = k·Ø.");
+        }
+
+        private static string AboutText()
+        {
+            return
+                UbInfo.TITLE + "  " + UbInfo.VERSIJA + "\n\n" +
+                "Užpildymo betono juostos (Gm.Ub) armatūra ir C lankstiniai į HC plokščių siūles.\n\n" +
+                "Juostos armatūra: O apkaba su išilginiais strypais, 2 kopėtėlės prie šonų arba 1 per vidurį\n" +
+                "(parenkama automatiškai pagal juostos plotį ir tai, kas telpa).\n" +
+                "C strypai – per apsauginį sluoksnį; juostos armatūra – jų viduje, išilginiai – C kampuose.\n" +
+                "Strypai: strypų grupės, priskirtos juostai; lenkimo spinduliai – iš rebar katalogo.\n\n" +
+                "Įvestis: užpildymo betono juosta (Concrete beam).\n" +
+                "Atnaujinimas: pakeitus juostą ar parametrus – automatiškai; pasislinkus tik plokštėms – pažymėkite komponentą ir spauskite Modify.\n" +
+                "Nepavykus – komponento simbolis raudonas, rodoma priežastis.\n\n" +
+                "Pakeičia HC_Diafragma_C. Žymė: " + UbInfo.TAG + "\n" +
+                "Diegimas: ...\\Environments\\common\\extensions\\Monolito_Armavimas\\Monolito_Armavimas.dll\n\n" +
+                "Rezultatai pagalbiniai – galutinį sprendimą priima atsakingas konstruktorius.";
+        }
+    }
+}

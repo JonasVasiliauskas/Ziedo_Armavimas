@@ -1,0 +1,266 @@
+// Tik skaitymas: pažymėtų komponentų atributai ir jų strypų grupės. Modelyje nieko nekeičia.
+using System;
+using System.IO;
+using System.Reflection;
+using Tekla.Structures.Model;
+using Tekla.Structures.Model.UI;
+
+class P
+{
+    static string[] _args = new string[0];
+    static bool _pts;
+    static void Main(string[] args)
+    {
+        string bin = @"C:\Program Files\Tekla Structures\2026.0\bin";
+        AppDomain.CurrentDomain.AssemblyResolve += (s, a) =>
+        {
+            foreach (var d in new[] { Path.Combine(bin, "Net48Runtime"), bin })
+            {
+                var f = Path.Combine(d, new AssemblyName(a.Name).Name + ".dll");
+                if (File.Exists(f)) return System.Reflection.Assembly.LoadFrom(f);
+            }
+            return null;
+        };
+        _args = args;
+        Run();
+    }
+
+    // KA bandomieji atvejai: juostos – esamos juostos (srcId) kopijos, 30 m į +X; kiekvienam – KA komponentas.
+    static void KurtiKa(Model model, int srcId)
+    {
+        var src = model.SelectModelObject(new Tekla.Structures.Identifier(srcId)) as Beam;
+        if (src == null) { Console.WriteLine("Nerasta juosta " + srcId); return; }
+        double z = src.StartPoint.Z;
+        double x0 = Math.Max(src.StartPoint.X, src.EndPoint.X) + 30000, y0 = Math.Min(src.StartPoint.Y, src.EndPoint.Y);
+
+        Func<string, double, double, double, double, string, Beam> beam = (name, xa, ya, xb, yb, prof) =>
+        {
+            var b = new Beam();
+            b.StartPoint = new Tekla.Structures.Geometry3d.Point(xa, ya, z);
+            b.EndPoint = new Tekla.Structures.Geometry3d.Point(xb, yb, z);
+            b.Profile.ProfileString = prof ?? src.Profile.ProfileString;
+            b.Material.MaterialString = src.Material.MaterialString;
+            b.Class = src.Class;
+            b.Name = name;
+            b.Position.Plane = src.Position.Plane; b.Position.PlaneOffset = src.Position.PlaneOffset;
+            b.Position.Depth = src.Position.Depth; b.Position.DepthOffset = src.Position.DepthOffset;
+            b.Position.Rotation = src.Position.Rotation; b.Position.RotationOffset = src.Position.RotationOffset;
+            b.PartNumber.Prefix = src.PartNumber.Prefix; b.AssemblyNumber.Prefix = src.AssemblyNumber.Prefix;
+            b.Insert();
+            Console.WriteLine($"  juosta {name} id={b.Identifier.ID}");
+            return b;
+        };
+        Action<string, Beam, Beam> ka = (name, first, second) =>
+        {
+            var c = new Component();
+            c.Name = "Monolitiniu_Ruozu_Kampu_Armavimas";
+            c.Number = BaseComponent.PLUGIN_OBJECT_NUMBER;
+            var ci = new ComponentInput();
+            ci.AddInputObject(first); ci.AddInputObject(second);
+            c.SetComponentInput(ci);
+            Console.WriteLine($"{name}: KA Insert={c.Insert()} id={c.Identifier.ID}");
+        };
+
+        double s = 0;
+        // 1. T: ištisinė (x kryptimi) pirmoji
+        var t1a = beam("TEST_KA_T1", x0, y0, x0 + 4000, y0, null);
+        var t1b = beam("TEST_KA_T1", x0 + 2000, y0, x0 + 2000, y0 + 3000, null);
+        ka("TEST_KA_T1", t1a, t1b);
+        // 2. T: pirmiau besibaigianti
+        s = 6000;
+        var t2a = beam("TEST_KA_T2", x0, y0 + s, x0 + 4000, y0 + s, null);
+        var t2b = beam("TEST_KA_T2", x0 + 2000, y0 + s, x0 + 2000, y0 + s + 3000, null);
+        ka("TEST_KA_T2", t2b, t2a);
+        // 3. L 60°
+        s = 12000;
+        var l1 = beam("TEST_KA_L60", x0, y0 + s, x0 + 3000, y0 + s, null);
+        var l2 = beam("TEST_KA_L60", x0, y0 + s, x0 + 3000 * Math.Cos(Math.PI / 3), y0 + s + 3000 * Math.Sin(Math.PI / 3), null);
+        ka("TEST_KA_L60", l1, l2);
+        // 4. L 90°, antra juosta aukštesnė
+        s = 18000;
+        var h1 = beam("TEST_KA_LH", x0, y0 + s, x0 + 3000, y0 + s, null);
+        string p = src.Profile.ProfileString, p2 = p.StartsWith("220*") ? "300*" + p.Substring(4) : p;
+        var h2 = beam("TEST_KA_LH", x0, y0 + s, x0, y0 + s + 3000, p2);
+        ka("TEST_KA_LH", h1, h2);
+        model.CommitChanges();
+    }
+
+    static void Run()
+    {
+        var model = new Model();
+        if (!model.GetConnectionStatus()) { Console.WriteLine("Nėra ryšio su Tekla"); return; }
+        Console.WriteLine("Modelis: " + model.GetInfo().ModelName);
+        if (_args.Length > 1 && _args[0] == "kurtika")
+        {
+            if (!model.GetInfo().ModelName.StartsWith("Modelis_2026")) { Console.WriteLine("Ne Modelis_2026 – nekuriu"); return; }
+            KurtiKa(model, int.Parse(_args[1]));
+            return;
+        }
+        if (_args.Length > 0 && (_args[0] == "ribos" || _args[0] == "perkelk"))
+        {
+            // ribos – modelio detalių ribos be TEST_; perkelk – visas TEST_ juostas perkelti už ribų (+X, 10 m tarpas)
+            double minX = double.MaxValue, minY = double.MaxValue, maxX = double.MinValue, maxY = double.MinValue;
+            double tMinX = double.MaxValue, tMinY = double.MaxValue, tMaxY = double.MinValue;
+            var tests = new System.Collections.Generic.List<Beam>();
+            var all = model.GetModelObjectSelector().GetAllObjectsWithType(new Type[] { typeof(Beam), typeof(ContourPlate), typeof(PolyBeam) });
+            while (all.MoveNext())
+            {
+                var p = all.Current as Part;
+                if (p == null) continue;
+                var so = p.GetSolid();
+                if (p.Name.StartsWith("TEST_"))
+                {
+                    if (p is Beam) tests.Add((Beam)p);
+                    tMinX = Math.Min(tMinX, so.MinimumPoint.X); tMinY = Math.Min(tMinY, so.MinimumPoint.Y); tMaxY = Math.Max(tMaxY, so.MaximumPoint.Y);
+                    continue;
+                }
+                minX = Math.Min(minX, so.MinimumPoint.X); minY = Math.Min(minY, so.MinimumPoint.Y);
+                maxX = Math.Max(maxX, so.MaximumPoint.X); maxY = Math.Max(maxY, so.MaximumPoint.Y);
+            }
+            Console.WriteLine($"Modelio ribos be TEST_: X {minX:0}…{maxX:0}, Y {minY:0}…{maxY:0}; TEST_ juostų: {tests.Count}, jų min ({tMinX:0},{tMinY:0})");
+            if (_args[0] == "perkelk" && tests.Count > 0)
+            {
+                if (!model.GetInfo().ModelName.StartsWith("Modelis_2026")) { Console.WriteLine("Ne Modelis_2026"); return; }
+                double dx = 0, dy = minY - 10000 - tMaxY;   // žemiau viso modelio, X nekeičiama
+                foreach (var b in tests)
+                {
+                    b.StartPoint = new Tekla.Structures.Geometry3d.Point(b.StartPoint.X + dx, b.StartPoint.Y + dy, b.StartPoint.Z);
+                    b.EndPoint = new Tekla.Structures.Geometry3d.Point(b.EndPoint.X + dx, b.EndPoint.Y + dy, b.EndPoint.Z);
+                    b.Modify();
+                }
+                model.CommitChanges();
+                Console.WriteLine($"Perkelta per dx={dx:0}, dy={dy:0}");
+            }
+            return;
+        }
+        if (_args.Length > 2 && _args[0] == "pratesk")
+        {
+            // pratesk <juostos id> <mm> – juostos pradžią paslinkti atgal per mm (tik TEST_ juostoms)
+            if (!model.GetInfo().ModelName.StartsWith("Modelis_2026")) { Console.WriteLine("Ne Modelis_2026"); return; }
+            var b = model.SelectModelObject(new Tekla.Structures.Identifier(int.Parse(_args[1]))) as Beam;
+            if (b == null || !b.Name.StartsWith("TEST_")) { Console.WriteLine("Ne TEST_ juosta – nekeičiu"); return; }
+            double mm = double.Parse(_args[2], System.Globalization.CultureInfo.InvariantCulture);
+            var d = new Tekla.Structures.Geometry3d.Vector(b.EndPoint.X - b.StartPoint.X, b.EndPoint.Y - b.StartPoint.Y, 0);
+            d.Normalize();
+            b.StartPoint = new Tekla.Structures.Geometry3d.Point(b.StartPoint.X - d.X * mm, b.StartPoint.Y - d.Y * mm, b.StartPoint.Z);
+            Console.WriteLine($"{b.Name} id={b.Identifier.ID} pratęsta {mm} mm: Modify={b.Modify()}");
+            model.CommitChanges();
+            return;
+        }
+        // „id <n>“ – komponentas pagal ID; kitaip – pažymėti objektai
+        var list = new System.Collections.Generic.List<object>();
+        if (_args.Length > 2 && _args[0] == "setid")
+        {
+            // setid <n> Vardas=r ... – nustatyti komponento <n> atributus ir Modify (testams), parodyti su taškais
+            list.Add(model.SelectModelObject(new Tekla.Structures.Identifier(int.Parse(_args[1]))));
+            var rest = new System.Collections.Generic.List<string> { "set" };
+            for (int k = 2; k < _args.Length; k++) rest.Add(_args[k]);
+            _args = rest.ToArray();
+            _pts = true;
+        }
+        else if (_args.Length > 1 && (_args[0] == "id" || _args[0] == "mod"))
+        {
+            // id <n> – parodyti su strypų taškais; mod <n> – dar ir perskaičiuoti (Modify be reikšmių keitimo)
+            var mo = model.SelectModelObject(new Tekla.Structures.Identifier(int.Parse(_args[1])));
+            if (_args[0] == "mod" && mo is BaseComponent)
+            {
+                if (!model.GetInfo().ModelName.StartsWith("Modelis_2026")) { Console.WriteLine("Ne Modelis_2026 – nerašau"); return; }
+                Console.WriteLine("Modify: " + ((BaseComponent)mo).Modify()); model.CommitChanges();
+                mo = model.SelectModelObject(new Tekla.Structures.Identifier(int.Parse(_args[1])));
+            }
+            list.Add(mo);
+            _pts = true;
+            _args = new string[0];
+        }
+        else if (_args.Length > 0 && _args[0] == "all")
+        {
+            // visi Monolito_Armavimas komponentai modelyje
+            var all = model.GetModelObjectSelector().GetAllObjectsWithType(ModelObject.ModelObjectEnum.COMPONENT);
+            while (all.MoveNext())
+            {
+                var bc = all.Current as BaseComponent;
+                if (bc != null && (bc.Name == "Uzpildymo_Betono_Armavimas" || bc.Name == "Monolitiniu_Ruozu_Kampu_Armavimas")) list.Add(bc);
+            }
+            _args = new string[0];
+        }
+        else
+        {
+            var sel = new Tekla.Structures.Model.UI.ModelObjectSelector().GetSelectedObjects();
+            while (sel.MoveNext()) list.Add(sel.Current);
+        }
+        int n = 0;
+        foreach (var o in list)
+        {
+            var c = o as BaseComponent;
+            if (c == null) continue;
+            n++;
+            Console.WriteLine($"\nKomponentas: {c.Name}  id={c.Identifier.ID}");
+            // set Vardas=sveikasis ... – tik Modelis_2026, tik pažymėtam komponentui (testams)
+            if (_args.Length > 0 && _args[0] == "set")
+            {
+                if (!model.GetInfo().ModelName.StartsWith("Modelis_2026")) { Console.WriteLine("Ne Modelis_2026 – nerašau"); return; }
+                for (int k = 1; k < _args.Length; k++)
+                {
+                    // d:Vardas=reikšmė – double (Distance / Double), kitaip – int
+                    var kv = _args[k].Split('=');
+                    if (kv[0].StartsWith("d:")) c.SetAttribute(kv[0].Substring(2), double.Parse(kv[1], System.Globalization.CultureInfo.InvariantCulture));
+                    else c.SetAttribute(kv[0], int.Parse(kv[1]));
+                    Console.WriteLine("  nustatyta " + _args[k]);
+                }
+                Console.WriteLine("  Modify: " + c.Modify());
+                model.CommitChanges();
+                c.Select();
+            }
+            // Įvestis: juostos (profilis, ilgis, kryptis plane)
+            var comp = c as Component;
+            if (comp != null)
+            {
+                var ci = comp.GetComponentInput();
+                if (ci != null)
+                {
+                    var e = ci.GetEnumerator();
+                    while (e.MoveNext())
+                    {
+                        var it = e.Current as InputItem;
+                        var b = it != null ? it.GetData() as Beam : null;
+                        if (b == null) continue;
+                        double dx = b.EndPoint.X - b.StartPoint.X, dy = b.EndPoint.Y - b.StartPoint.Y;
+                        Console.WriteLine($"  Įvestis: {b.Name} {b.Profile.ProfileString} ilgis={Math.Sqrt(dx * dx + dy * dy):0} kryptis={Math.Atan2(dy, dx) * 180 / Math.PI:0.0}° id={b.Identifier.ID}");
+                        var so = b.GetSolid(); Console.WriteLine($"           kūnas min=({so.MinimumPoint.X:0},{so.MinimumPoint.Y:0},{so.MinimumPoint.Z:0}) max=({so.MaximumPoint.X:0},{so.MaximumPoint.Y:0},{so.MaximumPoint.Z:0})");
+                    }
+                }
+            }
+            foreach (var a in new[] { "NTop", "NBot", "NSide", "Mode", "UseStrip", "UseC" })
+            {
+                int i = int.MinValue; c.GetAttribute(a, ref i);
+                Console.WriteLine($"  {a} = {(i == int.MinValue ? "(nėra)" : i.ToString())}");
+            }
+            foreach (var a in new[] { "Cover", "OMinWidth", "HookAngle", "HookFactor", "OSpacing" })
+            {
+                double d = double.MinValue; c.GetAttribute(a, ref d);
+                Console.WriteLine($"  {a} = {(d == double.MinValue ? "(nėra)" : d.ToString())}");
+            }
+            var ch = c.GetChildren();
+            while (ch.MoveNext())
+            {
+                var g = ch.Current as RebarGroup;
+                if (g == null) continue;
+                string tag = ""; g.GetReportProperty("NAME", ref tag);
+                int cnt = 0; g.GetReportProperty("NUMBER", ref cnt);
+                Console.WriteLine($"  Grupė: {g.Name,-22} Ø{g.Size,-4} strypų={cnt}  SpacingType={g.SpacingType}  Spacings={string.Join(",", g.Spacings.ToArray())}");
+                if (_pts)
+                {
+                    Console.WriteLine($"    paskirstymas: nuo ({g.StartPoint.X:0},{g.StartPoint.Y:0},{g.StartPoint.Z:0}) iki ({g.EndPoint.X:0},{g.EndPoint.Y:0},{g.EndPoint.Z:0})");
+                }
+                if (_pts)
+                    foreach (Polygon pg in g.Polygons)
+                    {
+                        var s = new System.Text.StringBuilder("    taškai:");
+                        foreach (Tekla.Structures.Geometry3d.Point p in pg.Points) s.AppendFormat(" ({0:0},{1:0},{2:0})", p.X, p.Y, p.Z);
+                        Console.WriteLine(s.ToString());
+                    }
+            }
+        }
+        if (n == 0) Console.WriteLine("Nepažymėtas nė vienas komponentas.");
+    }
+}

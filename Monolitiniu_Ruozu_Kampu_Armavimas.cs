@@ -1,0 +1,417 @@
+﻿// =====================================================================
+//  Monolitinių ruožų kampų armavimas – Tekla Structures 2026 komponentas
+//
+//  VERSIJA v1.5 (2026-12-01)
+//  Versijų istorija:
+//  v1.5 (2026-12-01) Galo tolerancija pagal kampą (ne 90° L kampas nebeatpažįstamas kaip T); kojelės apkerpamos ties juostos galu (− sluoksnis), pranešime – kiek.
+//  v1.4 (2026-12-01) Dialogo laukai vėl susieti su Tekla (anksčiau Modify / Get reikšmių neperduodavo – žr. StructusForma v1.5).
+//  v1.3 (2026-12-01) L kampas, variantas A: išorė(1)–vidus(2) ir vidus(1)–išorė(2) išorinės kojelės atitrauktos per Ø nuo
+//                    išorė–išorė strypo (anksčiau modelyje sutapo). Dialoge – numatytosios reikšmės tuštiems laukams.
+//  v1.2 (2026-12-01) Dialogas pagal STRUCTUS komponentų stilių: skirtukai su schemomis (Schemes.cs); skaičiavimai nepakeisti.
+//  v1.1 (2026-12-01) Dialogas: naudojamas paveldėtas structuresExtender (CS0108 pataisa); skaičiavimai nepakeisti.
+//  v1.0 (2026-12-01) Pirmoji versija: L ir T mazgai, L formos lankstiniai plane (viršuje ir apačioje).
+//
+//  Įvestis: dvi monolitinės juostos (Concrete beam). Tipas nustatomas pagal ašių susikirtimą:
+//  abiejų galai → L; vienos galas, kitos vidurys → T; abiejų vidurys → klaida.
+//
+//  Sutarta 2026-12-01:
+//  - L kampas, variantas A: išorė–išorė + išorė(1)–vidus(2) + vidus(1)–išorė(2);
+//    variantas B: tik išorė(1)–vidus(2) + vidus(1)–išorė(2).
+//  - T mazgas: du L lankstiniai prie abiejų besibaigiančios juostos šonų; ištisinėje juostoje kojelės –
+//    prie tolimesnio šono, į priešingas puses.
+//  - Kiekvienas lankstinys – du strypai: viršuje ir apačioje.
+//  - Atitraukimas nuo paviršių = apsauginis sluoksnis + atitraukimo Ø (laukai), strypo ašis – dar + Ø/2.
+//  - Juostos gali susikirsti ne 90°, aukščiai gali skirtis (imama abiem bendra aukščio dalis).
+//  - Kojelės matuojamos nuo lenkimo išorės; lenkimo spindulys – iš rebar katalogo.
+// =====================================================================
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Windows.Forms;
+using Tekla.Structures;
+using Tekla.Structures.Geometry3d;
+using Tekla.Structures.Model;
+using Tekla.Structures.Model.Operations;
+using Tekla.Structures.Plugins;
+using UI = Tekla.Structures.Model.UI;
+using TPoint = Tekla.Structures.Geometry3d.Point;
+
+namespace MonolitoArmavimas
+{
+
+    public class KaData
+    {
+        [StructuresField("Variant")]   public int    Variant;   // 0 – A (3 strypai), 1 – B (2 strypai)
+        [StructuresField("Cover")]     public double Cover;
+        [StructuresField("OffDiam")]   public double OffDiam;
+        [StructuresField("Leg1")]      public double Leg1;
+        [StructuresField("Leg2")]      public double Leg2;
+        [StructuresField("KGrade")]    public string KGrade;
+        [StructuresField("KSize")]     public string KSize;
+        [StructuresField("KClass")]    public int    KClass;
+        [StructuresField("KName")]     public string KName;
+        [StructuresField("KPrefix")]   public string KPrefix;
+    }
+
+    [Plugin(KaInfo.PLUGIN)]
+    [PluginUserInterface("MonolitoArmavimas.KaForma")]
+    public class MonolitiniuRuozuKampuArmavimas : PluginBase
+    {
+        const double END_TOL = 50.0;   // kiek susikirtimas gali būti už juostos galo, mm
+
+        readonly Model _model;
+        readonly KaData _data;
+
+        int _variant;
+        double _cover, _offDiam, _leg1, _leg2;
+        BarSpec _s;
+        Part _father;
+        int _nGroups, _nFailed, _nClipped;
+
+        public MonolitiniuRuozuKampuArmavimas(KaData data)
+        {
+            _model = new Model();
+            _data = data;
+        }
+
+        public override List<InputDefinition> DefineInput()
+        {
+            UI.Picker picker = new UI.Picker();
+            ModelObject a = picker.PickObject(UI.Picker.PickObjectEnum.PICK_ONE_PART,
+                "Parinkite pirmą juostą (T mazge – ištisinę)");
+            ModelObject b = picker.PickObject(UI.Picker.PickObjectEnum.PICK_ONE_PART,
+                "Parinkite antrą juostą");
+            return new List<InputDefinition> { new InputDefinition(a.Identifier), new InputDefinition(b.Identifier) };
+        }
+
+        public override bool Run(List<InputDefinition> Input)
+        {
+            _nGroups = 0; _nFailed = 0; _nClipped = 0;
+            try
+            {
+                ReadValues();
+                string err;
+                if (!UzpildymoBetonoArmavimas.Catalog(_s, out err)) return Fail(err);
+
+                WorkPlaneHandler wph = _model.GetWorkPlaneHandler();
+                TransformationPlane original = wph.GetCurrentTransformationPlane();
+                try
+                {
+                    return Create(Input);
+                }
+                finally
+                {
+                    wph.SetCurrentTransformationPlane(original);
+                }
+            }
+            catch (Exception ex)
+            {
+                return Fail("Netikėta klaida: " + ex.Message);
+            }
+        }
+
+        static bool Fail(string reason)
+        {
+            string msg = "Kampo armatūros sudėti nepavyko.\n\n" + reason;
+            try { Operation.DisplayPrompt(KaInfo.PLUGIN + ": " + reason.Replace("\n", " ")); }
+            catch (Exception ex) { System.Diagnostics.Debug.WriteLine("KA DisplayPrompt: " + ex.Message); }
+            try { MessageBox.Show(msg, KaInfo.TITLE + " " + KaInfo.VERSIJA, MessageBoxButtons.OK, MessageBoxIcon.Warning); }
+            catch (Exception ex) { System.Diagnostics.Debug.WriteLine("KA MessageBox: " + ex.Message); }
+            return false;
+        }
+
+        void ReadValues()
+        {
+            _variant = IsDefaultValue(_data.Variant) ? 0 : _data.Variant;
+            _cover   = IsDefaultValue(_data.Cover) ? 25 : _data.Cover;
+            _offDiam = IsDefaultValue(_data.OffDiam) ? 12 : _data.OffDiam;
+            _leg1    = IsDefaultValue(_data.Leg1) ? 1000 : _data.Leg1;
+            _leg2    = IsDefaultValue(_data.Leg2) ? 1000 : _data.Leg2;
+            _s = new BarSpec();
+            _s.Grade  = Str(_data.KGrade, "B500B");
+            _s.Size   = Str(_data.KSize, "12");
+            _s.Class  = IsDefaultValue(_data.KClass) ? 8 : _data.KClass;
+            _s.Name   = Str(_data.KName, "Kampo lankstinys");
+            _s.Prefix = Str(_data.KPrefix, "KL");
+        }
+
+        string Str(string v, string d) { return IsDefaultValue(v) || string.IsNullOrEmpty(v) ? d : v.Trim(); }
+
+        // ------------------------- Juostos geometrija (globaliai, plane) -------------------------
+        class Strip
+        {
+            public Part P;
+            public double X0, Y0, X1, Y1;   // ašies (vidurio linijos) galai plane
+            public double Dx, Dy, Len;      // vienetinė kryptis ir ilgis
+            public double HalfW;            // pusė pločio
+            public double ZBot, ZTop;       // globalūs aukščiai
+        }
+
+        Strip ReadStrip(Part p)
+        {
+            WorkPlaneHandler wph = _model.GetWorkPlaneHandler();
+            wph.SetCurrentTransformationPlane(new TransformationPlane());
+            p.Select();
+            TPoint o; Vector d;
+            if (!UzpildymoBetonoArmavimas.GetAxis(p, out o, out d)) return null;
+            Vector x = d.Cross(new Vector(0, 0, 1));
+            x.Normalize();
+
+            // Juostos sistemoje: X skersai, Y išilgai, Z aukštyn
+            wph.SetCurrentTransformationPlane(new TransformationPlane(o, x, d));
+            p.Select();
+            Solid sol = p.GetSolid();
+            TPoint mn = sol.MinimumPoint, mx = sol.MaximumPoint;
+            wph.SetCurrentTransformationPlane(new TransformationPlane());
+            p.Select();
+
+            double xc = (mn.X + mx.X) / 2.0;
+            Strip s = new Strip();
+            s.P = p;
+            s.Dx = d.X; s.Dy = d.Y;
+            s.X0 = o.X + x.X * xc + d.X * mn.Y; s.Y0 = o.Y + x.Y * xc + d.Y * mn.Y;
+            s.X1 = o.X + x.X * xc + d.X * mx.Y; s.Y1 = o.Y + x.Y * xc + d.Y * mx.Y;
+            s.Len = mx.Y - mn.Y;
+            s.HalfW = (mx.X - mn.X) / 2.0;
+            s.ZBot = o.Z + mn.Z;
+            s.ZTop = o.Z + mx.Z;
+            return s;
+        }
+
+        static double Cross(double ax, double ay, double bx, double by) { return ax * by - ay * bx; }
+
+        // Linija plane: taškas (px, py) ir kryptis (dx, dy)
+        struct Line2 { public double Px, Py, Dx, Dy; }
+
+        static bool Intersect(Line2 a, Line2 b, out double x, out double y)
+        {
+            x = 0; y = 0;
+            double den = Cross(a.Dx, a.Dy, b.Dx, b.Dy);
+            if (Math.Abs(den) < 1e-6) return false;
+            double t = Cross(b.Px - a.Px, b.Py - a.Py, b.Dx, b.Dy) / den;
+            x = a.Px + a.Dx * t; y = a.Py + a.Dy * t;
+            return true;
+        }
+
+        bool Create(List<InputDefinition> input)
+        {
+            Identifier ia = input[0].GetInput() as Identifier;
+            Identifier ib = input[1].GetInput() as Identifier;
+            Part pa = ia != null ? _model.SelectModelObject(ia) as Part : null;
+            Part pb = ib != null ? _model.SelectModelObject(ib) as Part : null;
+            if (pa == null || pb == null) return Fail("Nerastos parinktos juostos.");
+            if (pa.Identifier.ID == pb.Identifier.ID) return Fail("Parinkta ta pati juosta du kartus.");
+
+            Strip A = ReadStrip(pa), B = ReadStrip(pb);
+            if (A == null || B == null) return Fail("Nepavyko nustatyti juostų krypčių.");
+
+            // Ašių susikirtimas
+            Line2 la = new Line2 { Px = A.X0, Py = A.Y0, Dx = A.Dx, Dy = A.Dy };
+            Line2 lb = new Line2 { Px = B.X0, Py = B.Y0, Dx = B.Dx, Dy = B.Dy };
+            double ix, iy;
+            if (Math.Abs(Cross(A.Dx, A.Dy, B.Dx, B.Dy)) < Math.Sin(10.0 * Math.PI / 180.0) || !Intersect(la, lb, out ix, out iy))
+                return Fail("Juostos lygiagrečios arba beveik lygiagrečios – mazgo nėra.");
+
+            double ta = (ix - A.X0) * A.Dx + (iy - A.Y0) * A.Dy;   // padėtis išilgai A (0..Len)
+            double tb = (ix - B.X0) * B.Dx + (iy - B.Y0) * B.Dy;
+            // v1.5: galo tolerancija pagal kampą tarp juostų (90° – kaip anksčiau)
+            double sinT = Math.Abs(Cross(A.Dx, A.Dy, B.Dx, B.Dy)), cosT = Math.Abs(A.Dx * B.Dx + A.Dy * B.Dy);
+            int endA = EndAt(ta, A.Len, B.HalfW, A.HalfW, sinT, cosT), endB = EndAt(tb, B.Len, A.HalfW, B.HalfW, sinT, cosT);
+            if (endA == -2 || endB == -2)
+                return Fail("Juostų ašys susikerta už juostų ribų – parinktos juostos nesusiduria.");
+
+            // Aukščiai – bendra abiem juostoms dalis
+            _s.D = _s.D <= 0 ? 12 : _s.D;
+            double off = _cover + _offDiam + _s.D / 2.0;    // nuo paviršiaus iki strypo ašies
+            double zTop = Math.Min(A.ZTop, B.ZTop) - off;
+            double zBot = Math.Max(A.ZBot, B.ZBot) + off;
+            if (zTop - zBot < _s.D)
+                return Fail("Juostų aukščiai nepersidengia pakankamai – lankstiniai netelpa.");
+
+            int nBars;
+            string kind;
+            if (endA != 0 && endB != 0)
+            {
+                _father = A.P;
+                nBars = PlaceL(A, endA, B, endB, ix, iy, off, zTop, zBot);
+                kind = "L kampas";
+            }
+            else if (endA == 0 && endB != 0)
+            {
+                _father = A.P;
+                nBars = PlaceT(A, B, endB, ix, iy, off, zTop, zBot);
+                kind = "T mazgas";
+            }
+            else if (endB == 0 && endA != 0)
+            {
+                _father = B.P;
+                nBars = PlaceT(B, A, endA, ix, iy, off, zTop, zBot);
+                kind = "T mazgas";
+            }
+            else
+                return Fail("Juostos kertasi abiejų viduryje (X mazgas) – šis komponentas daro tik L ir T mazgus.");
+
+            if (_nGroups == 0)
+                return Fail("Tekla nesukūrė nė vieno lankstinio. Patikrinkite kojelių ilgius ir juostų dydžius.");
+
+            string msg = string.Format("{0} {1}: {2}, lankstinių {3}", KaInfo.PLUGIN, KaInfo.VERSIJA, kind, nBars);
+            if (_nFailed > 0) msg += ". Nepavyko sukurti: " + _nFailed;
+            if (_nClipped > 0) msg += ". Kojelių sutrumpinta iki juostos galo: " + _nClipped;
+            Operation.DisplayPrompt(msg + ".");
+            return true;
+        }
+
+        // Kur susikirtimas juostos atžvilgiu: -1 – prie pradžios, +1 – prie galo, 0 – viduryje, -2 – už ribų
+        // tol – atstumas nuo ašių susikirtimo iki išorės kampo išilgai juostos (+ END_TOL): kitos pusė pločio / sin θ + savo pusė pločio · cos θ / sin θ
+        static int EndAt(double t, double len, double otherHalfW, double ownHalfW, double sinT, double cosT)
+        {
+            double tol = otherHalfW / sinT + ownHalfW * cosT / sinT + END_TOL;
+            if (t < -tol || t > len + tol) return -2;
+            if (t <= tol) return -1;
+            if (t >= len - tol) return +1;
+            return 0;
+        }
+
+        // Kryptis nuo mazgo į juostos vidų
+        static void Away(Strip s, int end, out double ax, out double ay)
+        {
+            ax = end < 0 ? s.Dx : -s.Dx;
+            ay = end < 0 ? s.Dy : -s.Dy;
+        }
+
+        // Šono linija: per ašį, paslinkta per (HalfW − off) į pusę n (vienetinis normalės vektorius plane)
+        static Line2 FaceLine(Strip s, double ix, double iy, double nx, double ny, double off)
+        {
+            double k = s.HalfW - off;
+            return new Line2 { Px = ix + nx * k, Py = iy + ny * k, Dx = s.Dx, Dy = s.Dy };
+        }
+
+        // ------------------------- L kampas -------------------------
+        int PlaceL(Strip A, int endA, Strip B, int endB, double ix, double iy, double off, double zTop, double zBot)
+        {
+            double aax, aay, abx, aby;
+            Away(A, endA, out aax, out aay);
+            Away(B, endB, out abx, out aby);
+
+            // Normalė į šoną: išorinė – ta, kuri nukreipta nuo kitos juostos
+            double nAx = -aay, nAy = aax;
+            if (nAx * abx + nAy * aby > 0) { nAx = -nAx; nAy = -nAy; }   // dabar nA – A išorė
+            double nBx = -aby, nBy = abx;
+            if (nBx * aax + nBy * aay > 0) { nBx = -nBx; nBy = -nBy; }   // nB – B išorė
+
+            Line2 aOut = FaceLine(A, ix, iy, nAx, nAy, off), aIn = FaceLine(A, ix, iy, -nAx, -nAy, off);
+            Line2 bOut = FaceLine(B, ix, iy, nBx, nBy, off), bIn = FaceLine(B, ix, iy, -nBx, -nBy, off);
+
+            int n = 0;
+            if (_variant == 0)
+            {
+                // A: išorė–išorė – prie pat išorės; 2 ir 3 strypų išorinės kojelės – šalia jo, per Ø į vidų (v1.4: anksčiau sutapo)
+                n += LBar(A, aOut, aax, aay, _leg1, B, bOut, abx, aby, _leg2, zTop, zBot, KaInfo.T_OO);
+                Line2 aOut2 = FaceLine(A, ix, iy, nAx, nAy, off + _s.D), bOut2 = FaceLine(B, ix, iy, nBx, nBy, off + _s.D);
+                n += LBar(A, aOut2, aax, aay, _leg1, B, bIn, abx, aby, _leg2, zTop, zBot, KaInfo.T_OI);
+                n += LBar(A, aIn, aax, aay, _leg1, B, bOut2, abx, aby, _leg2, zTop, zBot, KaInfo.T_IO);
+            }
+            else
+            {
+                n += LBar(A, aOut, aax, aay, _leg1, B, bIn, abx, aby, _leg2, zTop, zBot, KaInfo.T_OI);
+                n += LBar(A, aIn, aax, aay, _leg1, B, bOut, abx, aby, _leg2, zTop, zBot, KaInfo.T_IO);
+            }
+            return n;
+        }
+
+        // ------------------------- T mazgas -------------------------
+        // T – ištisinė juosta, E – besibaigianti (endE – kuris jos galas prie mazgo)
+        int PlaceT(Strip T, Strip E, int endE, double ix, double iy, double off, double zTop, double zBot)
+        {
+            double aex, aey;
+            Away(E, endE, out aex, out aey);
+
+            // Tolimesnis ištisinės juostos šonas – nukreiptas nuo besibaigiančios juostos
+            double nTx = -T.Dy, nTy = T.Dx;
+            if (nTx * aex + nTy * aey > 0) { nTx = -nTx; nTy = -nTy; }
+            Line2 tFar = FaceLine(T, ix, iy, nTx, nTy, off);
+
+            int n = 0;
+            // Du besibaigiančios juostos šonai; kiekvieno lankstinio kojelė ištisinėje juostoje – į to šono pusę
+            double nEx = -aey, nEy = aex;
+            for (int side = -1; side <= 1; side += 2)
+            {
+                double sx = nEx * side, sy = nEy * side;
+                Line2 eFace = FaceLine(E, ix, iy, sx, sy, off);
+                double dirx = T.Dx, diry = T.Dy;
+                if (dirx * sx + diry * sy < 0) { dirx = -dirx; diry = -diry; }
+                n += LBar(T, tFar, dirx, diry, _leg1, E, eFace, aex, aey, _leg2, zTop, zBot, KaInfo.T_T);
+            }
+            return n;
+        }
+
+        // Vienas L lankstinys (viršuje ir apačioje): kojelė 1 išilgai l1 kryptimi (d1x,d1y), kojelė 2 – išilgai l2
+        // Kojelės ilgis nuo lenkimo taško (kx,ky) kryptimi d – ne toliau nei juostos galas minus sluoksnis (strypo ašis – dar Ø/2)
+        double Clip(Strip s, double kx, double ky, double dx, double dy, double e)
+        {
+            double tk = (kx - s.X0) * s.Dx + (ky - s.Y0) * s.Dy;   // lenkimo vieta išilgai juostos
+            double dir = dx * s.Dx + dy * s.Dy;                    // ±1 – kojelė į juostos galą ar pradžią
+            double c = _cover + _s.D / 2.0;
+            double room = dir > 0 ? (s.Len - c) - tk : tk - c;
+            if (room < e)
+            {
+                _nClipped++;
+                return Math.Max(room, 2 * _s.D);
+            }
+            return e;
+        }
+
+        // s1 / s2 – juostos, kuriose eina kojelės (v1.5: kojelė apkerpama, kad galas liktų per sluoksnį nuo juostos galo)
+        int LBar(Strip s1, Line2 l1, double d1x, double d1y, double len1, Strip s2, Line2 l2, double d2x, double d2y, double len2,
+                 double zTop, double zBot, int kind)
+        {
+            double kx, ky;
+            if (!Intersect(l1, l2, out kx, out ky)) { _nFailed++; return 0; }
+            double half = _s.D / 2.0;
+            double e1 = Math.Max(len1 - half, 2 * _s.D), e2 = Math.Max(len2 - half, 2 * _s.D);
+            e1 = Clip(s1, kx, ky, d1x, d1y, e1);
+            e2 = Clip(s2, kx, ky, d2x, d2y, e2);
+
+            List<TPoint> pts = new List<TPoint>();
+            pts.Add(new TPoint(kx + d1x * e1, ky + d1y * e1, zTop));
+            pts.Add(new TPoint(kx, ky, zTop));
+            pts.Add(new TPoint(kx + d2x * e2, ky + d2y * e2, zTop));
+
+            Polygon pg = new Polygon();
+            foreach (TPoint p in pts) pg.Points.Add(p);
+
+            RebarGroup g = new RebarGroup();
+            g.Polygons.Add(pg);
+            g.Size = _s.Size;
+            g.Grade = _s.Grade;
+            g.Name = _s.Name;
+            g.Class = _s.Class;
+            g.RadiusValues = new ArrayList { _s.R };
+            g.NumberingSeries = new NumberingSeries(_s.Prefix, 1);
+            g.StartHook = new RebarHookData { Shape = RebarHookData.RebarHookShapeEnum.NO_HOOK };
+            g.EndHook = new RebarHookData { Shape = RebarHookData.RebarHookShapeEnum.NO_HOOK };
+            g.OnPlaneOffsets = new ArrayList { 0.0, 0.0 };
+            g.FromPlaneOffset = 0.0;
+            g.StartFromPlaneOffset = 0.0;
+            g.EndFromPlaneOffset = 0.0;
+            g.StartPointOffsetValue = 0.0;
+            g.EndPointOffsetValue = 0.0;
+            g.ExcludeType = RebarGroup.ExcludeTypeEnum.EXCLUDE_TYPE_NONE;
+            // Du strypai: viršuje (zTop) ir apačioje (zBot)
+            g.StartPoint = new TPoint(pts[0].X, pts[0].Y, zTop);
+            g.EndPoint = new TPoint(pts[0].X, pts[0].Y, zBot);
+            g.SpacingType = RebarGroup.RebarGroupSpacingTypeEnum.SPACING_TYPE_EXACT_NUMBER;
+            g.Spacings = new ArrayList { 2.0 };
+            g.Father = _father;
+
+            if (g.Insert())
+            {
+                g.SetUserProperty(KaInfo.TAG, kind);
+                _nGroups++;
+                return 2;
+            }
+            _nFailed++;
+            return 0;
+        }
+    }
+}

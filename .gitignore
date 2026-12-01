@@ -1,0 +1,14 @@
+# Kompiliavimo rezultatai
+bin/
+obj/
+*.user
+*.suo
+.vs/
+
+# Visual Studio / Rider
+*.rsuser
+.idea/
+
+# Laikini
+*.tmp
+*.log

@@ -1,0 +1,63 @@
+﻿// =====================================================================
+//  Monolitinių ruožų kampų armavimas – komponento dialogas, STRUCTUS stilius
+//  VERSIJA – žr. KaInfo.VERSIJA (Info.cs)
+//
+//  v1.3 (2026-12-01): tuščių laukų numatytosios reikšmės (kaip komponente).
+//  v1.2 (2026-12-01): STRUCTUS komponentų stilius – skirtukai su schemomis: Mazgas | Atitraukimai | Strypai | Apie.
+//                    Atributų vardai nepakeisti.
+//  v1.0 (2026-12-01): pirmoji versija. Skirtukai: Turinys | Apie.
+// =====================================================================
+using System;
+using System.Windows.Forms;
+
+namespace MonolitoArmavimas
+{
+    public class KaForma : StructusForma
+    {
+        protected override string FormTitle { get { return KaInfo.TITLE; } }
+        protected override string FormVersion { get { return KaInfo.VERSIJA; } }
+
+        protected override void BuildTabs(TabControl tabs)
+        {
+            TabPage node = AddTab(tabs, "Mazgas", Schemes.KaNode);
+            GroupBox b1 = NewBox("Mazgas");
+            AddCombo("L kampo variantas", "Variant", new string[] { "A – visi trys", "B – be išorė–išorė" });
+            FinishBox(node, b1,
+                "Įvestis: dvi juostos. Mazgo tipas nustatomas pagal ašių susikirtimą: abiejų galai – L, " +
+                "galas ir vidurys – T, abiejų vidurys – klaida.\n\n" +
+                "L kampas: A – išorė–išorė, išorė(1)–vidus(2), vidus(1)–išorė(2); B – be išorė–išorė.\n" +
+                "T mazgas: du lankstiniai prie besibaigiančios juostos šonų; ištisinėje juostoje – prie tolimesnio šono, " +
+                "į priešingas puses (variantas netaikomas).\n\n" +
+                "Kiekvienas lankstinys – du strypai: viršuje ir apačioje. „1-oji juosta“ – pirmoji parinkta.");
+
+            TabPage off = AddTab(tabs, "Atitraukimai", Schemes.KaOffsets);
+            GroupBox b2 = NewBox("Atitraukimai ir kojelės");
+            AddRow("c – apsauginis sluoksnis, mm", "Cover", "Distance", "25");
+            AddRow("Ø_a – atitraukimo Ø (C / išilg.), mm", "OffDiam", "Distance", "12");
+            AddRow("a₁ – kojelė 1-oje juostoje, mm", "Leg1", "Distance", "1000");
+            AddRow("a₂ – kojelė 2-oje juostoje, mm", "Leg2", "Distance", "1000");
+            FinishBox(off, b2,
+                "Atitraukimas nuo paviršių = c + Ø_a; strypo ašis – dar + Ø/2. " +
+                "Kojelės matuojamos nuo lenkimo išorės. Juostų kampas gali būti ne 90°, aukščiai gali skirtis " +
+                "(imama abiem bendra aukščio dalis).");
+
+            TabPage bars = AddTab(tabs, "Strypai", Schemes.KaBars);
+            GroupBox b3 = NewBox("Lankstiniai");
+            AddBarRows("K", "Ø", "12", "Kampo lankstinys", "KL");
+            FinishBox(bars, b3,
+                "Lankstiniai priskiriami pirmajai (T mazge – ištisinei) juostai. Lenkimo spindulys – iš rebar katalogo.");
+
+            AddAboutTab(tabs,
+                KaInfo.TITLE + "  " + KaInfo.VERSIJA + "\n\n" +
+                "L formos lankstiniai monolitinių juostų mazguose (planas).\n\n" +
+                "L kampas: A – išorė–išorė, išorė–vidus, vidus–išorė; B – be išorė–išorė.\n" +
+                "T mazgas: du lankstiniai prie besibaigiančios juostos šonų, ištisinėje juostoje – prie tolimesnio šono, į priešingas puses.\n" +
+                "Kiekvienas lankstinys – du strypai: viršuje ir apačioje.\n" +
+                "Juostų kampas gali būti ne 90°, aukščiai gali skirtis (imama bendra dalis).\n\n" +
+                "Įvestis: dvi juostos (Concrete beam); T mazge pirmiausia – ištisinė.\n" +
+                "Nepavykus – komponento simbolis raudonas, rodoma priežastis.\n\n" +
+                "Žymė: " + KaInfo.TAG + "\n\n" +
+                "Rezultatai pagalbiniai – galutinį sprendimą priima atsakingas konstruktorius.");
+        }
+    }
+}

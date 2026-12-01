@@ -1,0 +1,184 @@
+# Perdavimas – Monolito_Armavimas (Tekla 2026 komponentai)
+
+Data: 2026-12-01. Paskutinė versija: **Monolito_Armavimas v1.1** (`Monolito_Armavimas_v1.1.zip`).
+
+> Šį failą galima naudoti dviem būdais:
+> - **Claude Code:** nukopijuoti į `C:\TeklaKomponentai\Monolito_Armavimas\` ir pervadinti į `CLAUDE.md` – Claude Code jį perskaitys automatiškai.
+> - **claude.ai pokalbis:** įkelti šį failą + `Monolito_Armavimas_v1.1.zip` + `STRUCTUS_UI_paketas_2026-11-17.zip` ir parašyti
+>   „Tęsiame pagal Perdavimas_Monolito_Armavimas.md, laikykis 2 skyriaus taisyklių“.
+
+---
+
+## 1. Kontekstas
+
+- **Tekla Structures 2026**, **Visual Studio 2026 Community** (.NET Framework 4.8), Windows mastelis > 100 %.
+- Kuriami **Tekla komponentai (plugin .dll)**, ne makrosai.
+- Projekto aplankas: `C:\Dev\Monolito_Armavimas\` (pas kolegę buvo `C:\TeklaKomponentai\...`; pas Joną visi projektai – `C:\Dev`).
+  Kompiliuoti galima ir be VS: `dotnet build` projekto aplanke.
+- Diegimo vieta (tik `.dll`, Tekla bibliotekų nekopijuoti):
+  `C:\ProgramData\Trimble\Tekla Structures\2026.0\environments\common\extensions\Monolito_Armavimas\`
+- Komponentų dialogų, schemų ir piktogramų stilius – `C:\Dev\_ui_pack\STRUCTUS_Komponentu_stilius\Stilius_komponentu_dialogas.md` (2026-12-01, pirmenybė).
+- Stilius – **STRUCTUS** (paketas `STRUCTUS_UI_paketas_2026-11-17.zip`): antraštė su oranžiniais skliaustais,
+  spalvos `#FF8200` / `#4B5058` / `#787C82`, Segoe UI, versija lango antraštėje, skirtukas „Apie“,
+  failų vardai be lietuviškų raidžių (kiekvieno žodžio pirma raidė didžioji), žymės `STRUCTUS_<ĮRANKIS>` (≤ 21 simb.),
+  piktograma – 2 raidės per `Piktogramos\Sukurti_piktograma.ps1`.
+- Darbų lenta (planas + komandų žurnalas, claude.ai, privati – kolega gali neturėti prieigos):
+  https://claude.ai/artifact/RMbqCqi3EbEKYjJ9K8DA8h
+  Jei prieigos nėra – žurnalą vesti šio failo 9 skyriuje.
+
+## 2. Darbo taisyklės (privaloma)
+
+1. **Kodo nerašyti, kol nesutarta** – eiga: aptarimas → eskizas → patvirtinimas („taip“) → kodas.
+2. **Nerašyti „atlikta“, kol nepatikrinta Tekloje.** Būsenos: mėlyna – parašyta/netikrinta, žalia – patikrinta Tekloje.
+3. **Žurnale fiksuoti kiekvieną komandą** su data (lentoje arba 9 skyriuje).
+4. **Vesti konkrečiais žingsniais po vieną**, kai reikia ką nors daryti kompiuteryje / VS / Tekloje.
+5. Bendrauti **lietuviškai**.
+6. Kiekvieną pakeitimą žymėti nauja versija (antraštėje ir failo viršuje esančioje istorijoje).
+
+## 3. Komponentai (viename `Monolito_Armavimas.dll`)
+
+| Komponentas | Versija | Įvestis | Žymė | Raidės | Būsena |
+|---|---|---|---|---|---|
+| `Uzpildymo_Betono_Armavimas` | v1.6 (2026-12-01) | 1 juosta | `STRUCTUS_UB_ARMAV` | UA | v1.5 įdiegtas; dialogas perduoda reikšmes (patikrinta per API, NTop) |
+| `Monolitiniu_Ruozu_Kampu_Armavimas` | v1.5 (2026-12-01) | 2 juostos | `STRUCTUS_MR_KAMPAI` | KA | v1.4 įdiegtas; A varianto strypai nebesutampa (patikrinta per API) |
+| `HC_Diafragma_C` (senas, atskiras `HcDiafragmaC.dll`) | v2.0 | 1 juosta | `STRUCTUS_HC_DIAFR` | HD | Paliekamas, kol modeliuose yra senų; po to pašalinti |
+
+Projekto failai: `Monolito_Armavimas.csproj`, `Uzpildymo_Betono_Armavimas.cs`, `Uzpildymo_Betono_Armavimas_Forma.cs`,
+`Monolitiniu_Ruozu_Kampu_Armavimas.cs`, `Monolitiniu_Ruozu_Kampu_Armavimas_Forma.cs`,
+`StructusForma.cs` (bendra STRUCTUS dialogo bazė), `Schemes.cs` (dialogų schemos), `Info.cs` (pavadinimai, versijos, žymės),
+`Diegti.cmd`, `README.md`, `Piktogramos\` (generatorius + .bmp/.png), `tools\DialogoNuotrauka\` (nuotraukos be Teklos),
+`docs\nuotraukos\` (paskutinės dialogo nuotraukos).
+
+### 3.1. Uzpildymo_Betono_Armavimas – sutarta
+
+- Įvestis – užpildymo betono juosta (`Gm.Ub`, Concrete beam). Vietinė sistema pagal juostos ašį: X skersai, Y išilgai, Z aukštyn.
+- **Sudėtis:** juostos armatūra + C lankstiniai į HC plokščių (`Gs.Pl.K`) siūles; kiekvieną galima išjungti.
+  C strypų logika perkelta iš HC_Diafragma_C v2.0.
+- **Būdo parinkimas (Automatinis):**
+  plotis ≥ „O apkaba nuo juostos pločio“ (laukas, nustato vartotojas) ir apkaba telpa → **O apkaba + išilginiai**;
+  kitaip **2 kopėtėlės** prie šonų; kitaip **1 kopėtėlė per vidurį**; kitaip – klaida.
+  Plotis viršija ribą, bet O netelpa → kopėtėlės + pranešimas. Rankinis: „Tik O“ / „Tik kopėtėlės“.
+- **Padėtis:** C strypai – per apsauginį sluoksnį; juostos armatūra – C viduje, išilginiai – **C kampuose**
+  (atitraukta per sluoksnį + C Ø). Kiekvienos pusės C nugarėlė – **priešingame** juostos šone.
+  Apačia: su C – nuo **plokštės** apačios (kaip C); be C – nuo juostos apačios.
+- O apkaba: strypų kiekis viršuje / apačioje (≥ 2) / kiekviename šone – laukai; papildomų vidinių apkabų nėra; kablys 135°, 10·Ø.
+- Kopėtėlės: išilginiai viršuje ir apačioje + vertikalūs strypeliai (iš vidinės pusės); tarpas tarp 2 kopėtėlių – laukas.
+- Sandūros: didžiausias strypo ilgis ir užleidimas (×Ø) – laukai.
+- Visi strypai – **atskiros strypų grupės**, priskirtos juostai; lenkimo spinduliai iš rebar katalogo.
+- Visi skaičiai – dialogo laukai, išsaugomi per Tekla Save/Load.
+
+### 3.2. Monolitiniu_Ruozu_Kampu_Armavimas – sutarta
+
+- Įvestis – **dvi juostos**. Tipas pagal ašių susikirtimą: abiejų galai → **L**, galas + vidurys → **T**, abiejų vidurys → klaida.
+- **L kampas:** variantas **A** – išorė–išorė + išorė(1)–vidus(2) + vidus(1)–išorė(2);
+  variantas **B** – be išorė–išorė (tik 2 strypai).
+- **T mazgas:** du L lankstiniai prie abiejų besibaigiančios juostos šonų; ištisinėje juostoje kojelės –
+  prie **tolimesnio** šono, į priešingas puses.
+- Kiekvienas lankstinys – **du strypai: viršuje ir apačioje** (viena grupė iš 2).
+- Atitraukimas nuo paviršių = **apsauginis sluoksnis + atitraukimo Ø** (abu laukai); strypo ašis – dar + Ø/2.
+- Juostos gali kirstis **ne 90°**; aukščiai gali skirtis (imama abiem bendra aukščio dalis).
+- Kojelės – atskiri laukai kiekvienai juostai, matuojama nuo lenkimo išorės. „1-oji juosta“ – pirmoji parinkta.
+- Numatyta: A, sluoksnis 25, atitraukimo Ø 12, kojelės 1000/1000, B500B Ø12, klasė 8, „Kampo lankstinys“, prefiksas KL.
+
+## 4. Kur sustota (2026-12-01)
+
+Diegiama **v1.3** (UA v1.3, KA v1.2 – nauja išvaizda):
+
+1. ✅ Išarchyvuota (failai perkelti iš per klaidą sukurto dvigubo aplanko).
+2. ✅ Projektas atidarytas VS – Solution Explorer šaknyje 5 `.cs` failai.
+3. ✅ Sukompiliuota (`dotnet build`, tikras Tekla 2026.0.0 API, 2026-12-01): 0 klaidų, 1 įspėjimas CS0108 –
+   `StructusForma.structuresExtender` slepia paveldėtą `FormBase.structuresExtender`
+   → pataisyta (UA v1.2, KA v1.1): privatus laukas ištrintas, build – 0 klaidų, 0 įspėjimų.
+   v1.3 (2026-12-01): išvaizda pagal STRUCTUS komponentų stilių (skirtukai su schemomis, izometrinės piktogramos);
+   build 0/0; dialogo nuotraukos be Teklos – `docs\nuotraukos\` (`tools\DialogoNuotrauka`). Tekloje netikrinta.
+4. ✅ Įdiegta 2026-12-01 (Diegti.cmd nesuveikė – buvo atidaryta Tekla; nukopijuota tais pačiais žingsniais, DLL sutampa su build).
+5. ☐ Tekloje rasti abu komponentus (paieška `Uzpildymo` ir `Monolitiniu`), patikrinti versijas antraštėse.
+6. ☐ Išbandyti modelyje (žr. 5 skyrių).
+7. ☐ Piktogramos – sugeneruotos (`Piktogramos\*.bmp`), `Diegti.cmd` kopijuoja į `Bitmaps\et_element_*.bmp`; patikrinti Tekloje.
+
+**Pirmas kompiliavimas su tikru Tekla API gali duoti klaidų** – kodas tikrintas tik su API pakaitalais (mono).
+Klaidas taisyti pagal Error List.
+
+## 5. Testavimo planas (Tekloje, bandomajame modelyje)
+
+**Uzpildymo_Betono_Armavimas**
+- Juosta su plokštėmis abiejose pusėse, plotis ≥ O ribos → O apkaba + 4 išilginiai C kampuose + C strypai.
+- Siaura juosta → 2 kopėtėlės; labai siaura → 1 per vidurį.
+- Plokštės tik vienoje pusėje → C tik toje pusėje, kitoje pusėje išilginiai po C kojelėmis.
+- C išjungti → armatūra per sluoksnį nuo juostos paviršių.
+- Ilga juosta (> did. strypo ilgio) → sandūros.
+- Palyginti C strypus su HC_Diafragma_C rezultatu (turi sutapti).
+- Patikrinti išskleidžiamus sąrašus (Dėti/Nedėti, būdas) – ar išsaugo reikšmes (Apply → Modify).
+
+**Monolitiniu_Ruozu_Kampu_Armavimas**
+- L kampas 90°, variantai A ir B; L ne 90° (pvz. 60°).
+- T mazgas: parinkti pirmiau ištisinę, po to – atvirkščiai (tipas turi nusistatyti pats).
+- Skirtingo aukščio juostos.
+- Patikrinti, ar kojelės eina į teisingas puses ir ar strypai viršuje/apačioje.
+
+## 6. Žinomos rizikos (netikrinta Tekloje)
+
+- v1.3: mygtukai OK · Apply · Modify · Get · ☑ / ☐ · Cancel – savi (kaip etalone), ne Teklos `OkApplyModifyGetOnOffCancel`; patikrinti, ar veikia visi.
+- v1.3: `AutoScaleMode.Dpi` + Dock/TableLayoutPanel – patikrinti esant 125 % (ar netrūksta vietos laukams ir schemai).
+- Išskleidžiami sąrašai susieti per `SelectedIndex` (HC_Diafragma_C jų neturėjo).
+- Uždara O apkaba – 5 taškų poligonas (pradžia = pabaiga) su `CUSTOM_HOOK`.
+- Armavimo komponento sistema – pagal juostos ašį (HC_Diafragma_C – pagal plokščių kryptį); plokštės, pasuktos > ~18°, C strypams praleidžiamos.
+- Sandūrose strypai persidengia toje pačioje vietoje.
+- Įspėjimų langas rodomas kiekvieno persiskaičiavimo metu.
+- Kampų komponentas: ašis/plotis iš sijos pradžios-galo ir kūno; jei juosta ne Concrete beam – gali nepavykti.
+
+## 7. Techninės pamokos (kad nekartotume klaidų)
+
+- Tekla 2026 **nebeskaito `bin\plugins`** – tik `environments\common\extensions\<Aplankas>\`.
+- Tekla 2026 API: `IsDefaultValue()` – ne static; įvestis – `InputDefinition.GetInput()`.
+- NuGet: `Tekla.Structures.Model`, `.Plugins`, `.Dialog` **2026.0.0**; `CopyLocalLockFileAssemblies=false`; x64.
+- Dialogas: `PluginFormBase`, išdėstymas **tik Dock + TableLayoutPanel** (fiksuotos koordinatės griūna esant 125 %).
+  GroupBox aukštis skaičiuojamas pačiam (`FitBoxes`), nes neaktyvių skirtukų AutoSize per mažas.
+  „Select“ (ReinforcementCatalog) dedamas į lentelę po visų eilučių.
+- `Operation.DisplayPrompt` iš komponento Tekla perrašo – nesėkmei `MessageBox` + `return false`.
+- Komponentas persiskaičiuoja tik pasikeitus **įvesčiai** (pasislinkus tik plokštėms – Modify).
+- Floor Layout: elementai jo viduje parenkami su „Select objects in components“; perkūrus FL komponentas gali netekti įvesties.
+- Zip išarchyvuoti į `C:\TeklaKomponentai\` (ne į projekto aplanką) – kitaip atsiranda dvigubas aplankas ir VS kompiliuoja senus + naujus failus.
+- Prieš Rebuild Visual Studio turi matyti naujus failus (File → Close Solution ir atidaryti iš naujo).
+- Dialogo išvaizda tikrinama be Teklos: `dotnet build -c Release tools\DialogoNuotrauka`, tada `tools\DialogoNuotrauka\bin\Release\DialogoNuotrauka.exe docs\nuotraukos` – peržiūrėti PNG prieš kiekvieną diegimą.
+- `Monolito_Armavimas.csproj` – SDK stiliaus, kompiliuoja visus `.cs` poaplankiuose; `tools\**` išskirta (`Compile Remove`).
+- Versijos ir pavadinimai – `Info.cs` (be Tekla priklausomybių, kad naudotų ir nuotraukų įrankis).
+- **Susieti valdikliai turi būti formos klasės LAUKAI** (Tekla `FormBase.ScanTaggedControls` – `GetType().GetFields(NonPublic | Instance)`); `StructusForma` – protected b00…b79 per `Keep()`. Kitaip Apply / Modify / Get reikšmių neperduoda.
+- **Dialoge `structuresExtender` NEKURTI** (`= new StructuresExtender()`), naudoti FormBase sukurtą. Naujas objektas atjungia visus laukus: Apply / Modify / Get reikšmių neperduoda, komponentas dirba su numatytosiomis (rasta 2026-12-01, v1.5).
+- Modelio būsena tikrinama per Open API: `tools\TeklaZvalgas` (pažymėtų komponentų atributai ir strypų grupės; `set Vardas=n` – testui). Tekla paketai – `ExcludeAssets="runtime"`, bibliotekos iš Teklos `bin`, `SESSIONNAME=Console`.
+
+## 8. Atviri klausimai / vėlesni darbai
+
+- HC_Diafragma_C pašalinimas: patikrinus naująjį – modeliuose pakeisti, parametrų variantus susikurti iš naujo, ištrinti `HcDiafragmaC.dll`.
+- Ar sandūrų strypus reikia išskėsti (ne vienoje vietoje)?
+- Ar kampų lankstinius reikia derinti su juostos išilginiais automatiškai (dabar – tik per „atitraukimo Ø“)?
+- Vėliau: „pažymėk visas juostas – išdėliok komponentus automatiškai“.
+- Piktogramų raidės UA ir KA patikrintos STRUCTUS lentelėje (MK užimta – todėl KA).
+
+## 9. Komandų žurnalas (tęsti čia, jei lenta nepasiekiama)
+
+| Data | Nr. | Komanda | Rezultatas |
+|---|---|---|---|
+| 2026-12-01 | 118 | Padaryk failą, kuriuo kolega galėtų tęsti darbą | Sukurtas šis failas |
+| 2026-12-01 | 119 | Kolegės darbo tęsimas | Failai – `C:\Dev\Monolito_Armavimas`, šis failas – `CLAUDE.md`; build OK, 1 įspėjimas CS0108 |
+| 2026-12-01 | 120 | Taisyk CS0108 | Ištrintas `StructusForma.structuresExtender`; UA v1.2, KA v1.1, csproj 1.2.0; build 0/0. Tekloje netikrinta |
+| 2026-12-01 | 121 | Atnaujink išvaizdą pagal STRUCTUS_Komponentu_stilius_2026-12-01.zip | Paketas – `C:\Dev\_ui_pack\STRUCTUS_Komponentu_stilius`; eskizas patvirtintas |
+| 2026-12-01 | 122 | Taip, tvirtinu (išvaizda) | `StructusForma` – naujas rėmas, `Schemes.cs`, skirtukai UA (7) ir KA (4), `Info.cs`, `tools\DialogoNuotrauka`, piktogramos; UA v1.3, KA v1.2; build 0/0. Tekloje netikrinta |
+| 2026-12-01 | 123 | Įdiegiau, tikrinam | Extensions aplanke DLL nebuvo (Diegti.cmd sustojo – Tekla atidaryta); Teklai užsidarius nukopijuota DLL + 2 piktogramos |
+| 2026-12-01 | 124 | Laukai tušti – užpildyk; kablys per ilgas – pagal rebar rules, B500B; piktograma ir schema pagal modelį | Dialoge numatytosios (Tag + FillDefaults, kaip etalone); O apkabos kablys – standartinis Teklos (katalogas), savas tik įrašius l_k; UA piktograma ir Bendra / C schemos – HC plokštės skersai juostos; UA v1.4. Neįdiegta – Tekla atidaryta |
+| 2026-12-01 | 125 | Modelyje L kampo strypai lipa vienas ant kito | A variante 2 ir 3 strypų išorinės kojelės – per Ø nuo išorė–išorė (šalia, liečiasi); KA v1.3; build 0/0. Neįdiegta |
+| 2026-12-01 | 126 | Piktogramą daryk pagal eskizą (viena HC plokštė + C) | UA piktograma: viena HC plokštė, tuštumos gale, C lankstinys siūlėje išilgai plokštės, nugarėlė už galo. Neįdiegta – Tekla atidaryta |
+| 2026-12-01 | 127 | Uždariau, diek | Įdiegta UA v1.4 / KA v1.3 + abi piktogramos; DLL sutampa su build. Tekloje netikrinta |
+| 2026-12-01 | 128 | Kodėl išilginių kiekis nesikeičia (n_v = 4) | Kode klaidos nerasta (EXACT_NUMBER = n_v). Parašytas `tools\TeklaZvalgas` (tik skaito atributus), bet prie Teklos API neprisijungia – kanalo „Console“ nėra. Laukiama Get testo |
+| 2026-12-01 | 129 | Get rodo 2; „pats modelyje tikrinkis“ | Per API (tools\TeklaZvalgas): komponentas 7060489 neturėjo NĖ VIENO atributo – dialogas jų neperduodavo. Priežastis – `structuresExtender = new …` atjungdavo laukus. Pataisyta (StructusForma v1.5, UA v1.5, KA v1.4). Per API nustačius NTop=NBot=4 + Modify – modelyje 4 + 4 išilginiai (komponento kodas veikia). Neįdiegta – Tekla atidaryta |
+| 2026-12-01 | 130 | Uždariau, diek | Įdiegta UA v1.5 / KA v1.4; DLL sutampa su build. Laukiama dialogo testo (pakeisti lauką + Modify), rezultatas – per API |
+| 2026-12-01 | 131 | Padariau (n_š = 1 + Modify), tikrink | Per API: UA 6719977 – NSide nėra, t. y. Modify vis dar neperduoda. Dekompiliavus Tekla FormBase: ScanTaggedControls ieško susietų valdiklių TIK tarp formos klasės laukų – mūsų laukai buvo vietiniai kintamieji. Pataisyta: protected laukai b00…b79 (Keep); patikrinta – UA 45, KA 10 laukų matomi. Neįdiegta |
+| 2026-12-01 | 132 | Uždariau, diek | Įdiegta pataisa (laukai b00…b79), DLL sutampa su build. Laukiama n_š = 1 + Modify, tikrinsiu per API |
+| 2026-12-01 | 133 | Padariau, tikrink | Per API: UA 6719977 NTop = 5 (atėjo iš dialogo Modify) – dialogo ir Teklos jungtis VEIKIA; modelyje 5 + 4 išilginiai. NSide neįrašytas |
+| 2026-12-01 | 134 | Keičiau n_v į 5 | Dialogo jungtis patvirtinta. KA 6720349 (A) per API: 2 ir 3 strypų išorinės kojelės 14 mm (katalogo Ø12 faktinis D) nuo išorė–išorė – liečiasi, nebesutampa. UA: kabliai standartiniai, n_v = 5 |
+| 2026-12-01 | 135 | Taip, tęsiam (testai) | Per API ant UA 6719977 (juosta 220 aukščio × 500 pločio, 6000, plokštės vienoje pusėje): T1 b_O=600 → 2 kopėtėlės ✅; T2 „Tik kopėtėlės“ ✅; T3 L_max=2500 → 3 strypai sluoksnyje ✅, bet užleidimas 700 vietoj 600 (faktinis Ø14) – pataisyta UA v1.6 (vardinis Ø), neįdiegta; T4 be C ✅; plokštės vienoje pusėje ✅. Parametrai grąžinti. KA: T, ne 90°, skirtingi aukščiai – modelyje nėra tokių atvejų |
+| 2026-12-01 | 136 | Taip, kurk (KA bandomieji) | Sukurta Modelis_2026, 30 m į +X nuo esamų: juostos TEST_KA_T1/T2/L60/LH + 4 KA (6722441, 6722586, 6722732, 6722914). T1/T2 ✅ (tolimesnis šonas, priešingos pusės, tipas nepriklauso nuo tvarkos); LH ✅ (bendra aukščio dalis 0…−220). L60 (pirmoji juosta pratęsta 450 mm per kampą) ❌: 1) atpažįstama kaip T – galo tolerancija halfW + 50 tinka tik 90°; 2) kojelė išlenda ~900 mm už juostos galo – kojelės neapkerpamos. Laukia sprendimo |
+| 2026-12-01 | 137 | Sumodeliavai ant plokščių – lipa | TEST_KA_* juostos buvo padėtos ant esamų HC plokščių (30 m į +X nebuvo tuščia). Perkeltos žemiau viso modelio: Y −68690…−47440 (modelio Y min −37440), X ta pati; KA persiskaičiavo, rezultatai tie patys. Pamoka: tuščią vietą rinktis pagal viso modelio ribas |
+| 2026-12-01 | 138 | Taip, taisyk abi (KA) | KA v1.5: EndAt tolerancija pagal kampą (halfW_kitos / sin θ + halfW_savo · cos θ / sin θ + 50); kojelės apkerpamos iki juostos galo − c − Ø/2, pranešime – kiek. Įdiegta kartu su UA v1.6 (Tekla buvo uždaryta). Laukiama Teklos – patikra per API |
+| 2026-12-01 | 139 | Sukurk GitHub projektą, dalintis su kolege (GitHub ej912) | `git init` + `.gitignore` (bin/obj). gh CLI neįdiegtas, git autorius nenustatytas – laukiama sprendimo; kolegė bus pakviesta kaip ej912 |
+| | | | |

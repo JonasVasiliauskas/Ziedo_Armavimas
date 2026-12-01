@@ -1,0 +1,841 @@
+﻿// =====================================================================
+//  Užpildymo betono armavimas – Tekla Structures 2026 komponentas
+//
+//  VERSIJA v1.6 (2026-12-01)
+//  Versijų istorija:
+//  v1.6 (2026-12-01) Užleidimas l_s = k·Ø ir savas kablio ilgis l_k·Ø – nuo VARDINIO Ø (anksčiau nuo katalogo faktinio, Ø12 → 14).
+//  v1.5 (2026-12-01) Dialogo laukai vėl susieti su Tekla (anksčiau Modify / Get reikšmių neperduodavo – žr. StructusForma v1.5).
+//  v1.4 (2026-12-01) O apkabos kablys – standartinis Teklos (90 / 135 / 180°), ilgis ir spindulys iš rebar katalogo;
+//                    savas ilgis tik įrašius l_k (anksčiau visada CUSTOM_HOOK 10·Ø – per ilgas). Dialoge – numatytosios reikšmės.
+//  v1.3 (2026-12-01) Dialogas pagal STRUCTUS komponentų stilių: skirtukai po temą su schemomis (Schemes.cs); skaičiavimai nepakeisti.
+//  v1.2 (2026-12-01) Dialogas: naudojamas paveldėtas structuresExtender (CS0108 pataisa); skaičiavimai nepakeisti.
+//  v1.1 (2026-12-01) Dialogas perkeltas į bendrą StructusForma bazę; skaičiavimai nepakeisti.
+//  v1.0 (2026-11-30) Pirmoji versija. Pakeičia HC_Diafragma_C (C strypų logika perkelta iš jo v2.0):
+//                    juostos armatūra (O apkaba / 2 kopėtėlės / 1 kopėtėlė) + C lankstiniai į HC siūles.
+//
+//  Įvestis: viena užpildymo betono juosta (Gm.Ub, Concrete beam).
+//  Vietinė sistema: X – skersai juostos, Y – išilgai juostos, Z – vertikaliai.
+//
+//  Juostos armatūra (sutarta 2026-11-30):
+//  - Būdas „Automatinis“: juostos plotis ≥ „O apkaba nuo pločio“ ir apkaba telpa → O apkaba + išilginiai;
+//    kitaip 2 kopėtėlės prie šonų; kitaip 1 kopėtėlė per vidurį; kitaip – klaida.
+//    Plotis viršija ribą, bet O netelpa → kopėtėlės + pranešimas.
+//  - C strypai – per apsauginį sluoksnį; juostos armatūra – C strypų viduje
+//    (išilginiai C kampuose). Be C – per sluoksnį nuo juostos paviršių.
+//  - Apačia: kai yra C strypai – nuo plokštės apačios (kaip C), kitaip – nuo juostos apačios.
+//  - Visi strypai – atskiros strypų grupės, priskirtos juostai, žymė STRUCTUS_UB_ARMAV.
+//  - Lenkimo spinduliai ir skersmenys – iš rebar katalogo.
+// =====================================================================
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Reflection;
+using System.Windows.Forms;
+using Tekla.Structures;
+using Tekla.Structures.Geometry3d;
+using Tekla.Structures.Model;
+using Tekla.Structures.Model.Operations;
+using Tekla.Structures.Plugins;
+using UI = Tekla.Structures.Model.UI;
+using TPoint = Tekla.Structures.Geometry3d.Point;
+
+namespace MonolitoArmavimas
+{
+
+    // ------------------------- Parametrai -------------------------
+    public class UbData
+    {
+        // Bendra
+        [StructuresField("Mode")]       public int    Mode;        // 0 – automatinis, 1 – tik O, 2 – tik kopėtėlės
+        [StructuresField("UseStrip")]   public int    UseStrip;    // 1 – juostos armatūra
+        [StructuresField("UseC")]       public int    UseC;        // 1 – C strypai
+        [StructuresField("Cover")]      public double Cover;
+        [StructuresField("OMinWidth")]  public double OMinWidth;
+        [StructuresField("MaxBarLen")]  public double MaxBarLen;
+        [StructuresField("LapFactor")]  public double LapFactor;
+
+        // O apkaba – išilginiai
+        [StructuresField("OLGrade")]    public string OLGrade;
+        [StructuresField("OLSize")]     public string OLSize;
+        [StructuresField("OLClass")]    public int    OLClass;
+        [StructuresField("OLName")]     public string OLName;
+        [StructuresField("OLPrefix")]   public string OLPrefix;
+        [StructuresField("NTop")]       public int    NTop;
+        [StructuresField("NBot")]       public int    NBot;
+        [StructuresField("NSide")]      public int    NSide;
+        // O apkaba – apkabos
+        [StructuresField("OSGrade")]    public string OSGrade;
+        [StructuresField("OSSize")]     public string OSSize;
+        [StructuresField("OSClass")]    public int    OSClass;
+        [StructuresField("OSName")]     public string OSName;
+        [StructuresField("OSPrefix")]   public string OSPrefix;
+        [StructuresField("OSpacing")]   public double OSpacing;
+        [StructuresField("HookAngle")]  public double HookAngle;
+        [StructuresField("HookFactor")] public double HookFactor;
+
+        // Kopėtėlės – išilginiai
+        [StructuresField("KLGrade")]    public string KLGrade;
+        [StructuresField("KLSize")]     public string KLSize;
+        [StructuresField("KLClass")]    public int    KLClass;
+        [StructuresField("KLName")]     public string KLName;
+        [StructuresField("KLPrefix")]   public string KLPrefix;
+        // Kopėtėlės – strypeliai
+        [StructuresField("KRGrade")]    public string KRGrade;
+        [StructuresField("KRSize")]     public string KRSize;
+        [StructuresField("KRClass")]    public int    KRClass;
+        [StructuresField("KRName")]     public string KRName;
+        [StructuresField("KRPrefix")]   public string KRPrefix;
+        [StructuresField("KRSpacing")]  public double KRSpacing;
+        [StructuresField("KGap")]       public double KGap;
+
+        // C strypai (kaip HC_Diafragma_C v2.0)
+        [StructuresField("SlabPrefix")] public string SlabPrefix;
+        [StructuresField("CGrade")]     public string CGrade;
+        [StructuresField("CSize")]      public string CSize;
+        [StructuresField("CClass")]     public int    CClass;
+        [StructuresField("CName")]      public string CName;
+        [StructuresField("CPrefix")]    public string CPrefix;
+        [StructuresField("LTop")]       public double LTop;
+        [StructuresField("LBot")]       public double LBot;
+        [StructuresField("MaxGap")]     public double MaxGap;
+        [StructuresField("Reach")]      public double Reach;
+    }
+
+    // Vieno strypų tipo savybės + duomenys iš katalogo
+    public class BarSpec
+    {
+        public string Grade, Size, Name, Prefix;
+        public int Class;
+        public double D, R;   // faktinis skersmuo (atstumams) ir lenkimo spindulys iš katalogo
+        public double Dn;     // v1.6: vardinis skersmuo (užleidimui k·Ø ir kablio l_k·Ø)
+    }
+
+    // ------------------------- Komponentas -------------------------
+    [Plugin(UbInfo.PLUGIN)]
+    [PluginUserInterface("MonolitoArmavimas.UbForma")]
+    public class UzpildymoBetonoArmavimas : PluginBase
+    {
+        const double TOL      = 50.0;   // siūlė gali būti tiek už juostos ribų, mm
+        const double SAME_TOL = 5.0;    // vienodos formos siūlės – viena grupė, mm
+
+        readonly Model _model;
+        readonly UbData _data;
+
+        int _mode;
+        bool _useStrip, _useC;
+        double _cover, _oMinWidth, _maxBarLen, _lapFactor;
+        int _nTop, _nBot, _nSide;
+        double _oSpacing, _hookAngle, _hookFactor, _krSpacing, _kGap;
+        string _slabPrefix;
+        double _lTop, _lBot, _maxGap, _reach;
+        BarSpec _ol, _os, _kl, _kr, _c;
+
+        readonly List<string> _warn = new List<string>();
+        readonly List<string> _err  = new List<string>();
+        int _nGroups, _nFailed;
+
+        public UzpildymoBetonoArmavimas(UbData data)
+        {
+            _model = new Model();
+            _data = data;
+        }
+
+        public override List<InputDefinition> DefineInput()
+        {
+            UI.Picker picker = new UI.Picker();
+            ModelObject fill = picker.PickObject(UI.Picker.PickObjectEnum.PICK_ONE_PART,
+                "Parinkite užpildymo betono juostą (Gm.Ub)");
+            return new List<InputDefinition> { new InputDefinition(fill.Identifier) };
+        }
+
+        public override bool Run(List<InputDefinition> Input)
+        {
+            try
+            {
+                ReadValues();
+                if (!_useStrip && !_useC)
+                    return Fail("Išjungta ir juostos armatūra, ir C strypai – nėra ką dėti.");
+
+                string err;
+                if (_useStrip)
+                {
+                    if (!Catalog(_ol, out err)) return Fail(err);
+                    if (!Catalog(_os, out err)) return Fail(err);
+                    if (!Catalog(_kl, out err)) return Fail(err);
+                    if (!Catalog(_kr, out err)) return Fail(err);
+                }
+                if (_useC && !Catalog(_c, out err)) return Fail(err);
+
+                WorkPlaneHandler wph = _model.GetWorkPlaneHandler();
+                TransformationPlane original = wph.GetCurrentTransformationPlane();
+                try
+                {
+                    wph.SetCurrentTransformationPlane(new TransformationPlane());
+                    return Create(Input);
+                }
+                finally
+                {
+                    wph.SetCurrentTransformationPlane(original);
+                }
+            }
+            catch (Exception ex)
+            {
+                return Fail("Netikėta klaida: " + ex.Message);
+            }
+        }
+
+        // ------------------------- Pranešimai -------------------------
+        static bool Fail(string reason)
+        {
+            string msg = "Armatūros sudėti nepavyko.\n\n" + reason;
+            try { Operation.DisplayPrompt(UbInfo.PLUGIN + ": " + reason.Replace("\n", " ")); }
+            catch (Exception ex) { System.Diagnostics.Debug.WriteLine("UB DisplayPrompt: " + ex.Message); }
+            try { MessageBox.Show(msg, UbInfo.TITLE + " " + UbInfo.VERSIJA, MessageBoxButtons.OK, MessageBoxIcon.Warning); }
+            catch (Exception ex) { System.Diagnostics.Debug.WriteLine("UB MessageBox: " + ex.Message); }
+            return false;
+        }
+
+        static void Warn(string text)
+        {
+            try { MessageBox.Show(text, UbInfo.TITLE + " " + UbInfo.VERSIJA, MessageBoxButtons.OK, MessageBoxIcon.Information); }
+            catch (Exception ex) { System.Diagnostics.Debug.WriteLine("UB MessageBox: " + ex.Message); }
+        }
+
+        // ------------------------- Reikšmės -------------------------
+        void ReadValues()
+        {
+            _mode      = Int(_data.Mode, 0);
+            _useStrip  = Int(_data.UseStrip, 1) != 0;
+            _useC      = Int(_data.UseC, 1) != 0;
+            _cover     = Dbl(_data.Cover, 25);
+            _oMinWidth = Dbl(_data.OMinWidth, 150);
+            _maxBarLen = Dbl(_data.MaxBarLen, 12000);
+            _lapFactor = Dbl(_data.LapFactor, 50);
+
+            _ol = Spec(_data.OLGrade, _data.OLSize, _data.OLClass, _data.OLName, _data.OLPrefix, "12", "Išilginis", "I");
+            _nTop  = Math.Max(2, Int(_data.NTop, 2));
+            _nBot  = Math.Max(2, Int(_data.NBot, 2));
+            _nSide = Math.Max(0, Int(_data.NSide, 0));
+            _os = Spec(_data.OSGrade, _data.OSSize, _data.OSClass, _data.OSName, _data.OSPrefix, "8", "Apkaba", "A");
+            _oSpacing   = Dbl(_data.OSpacing, 200);
+            _hookAngle  = Dbl(_data.HookAngle, 135);
+            _hookFactor = Dbl(_data.HookFactor, 0);   // 0 – standartinis kablys iš rebar katalogo
+
+            _kl = Spec(_data.KLGrade, _data.KLSize, _data.KLClass, _data.KLName, _data.KLPrefix, "12", "Kopėtėlės", "K");
+            _kr = Spec(_data.KRGrade, _data.KRSize, _data.KRClass, _data.KRName, _data.KRPrefix, "6", "Kopėtėlių strypelis", "S");
+            _krSpacing = Dbl(_data.KRSpacing, 300);
+            _kGap      = Dbl(_data.KGap, 25);
+
+            _slabPrefix = Str(_data.SlabPrefix, "Gs.Pl.K");
+            _c = Spec(_data.CGrade, _data.CSize, _data.CClass, _data.CName, _data.CPrefix, "12", "Lankstinys", "C");
+            _lTop   = Dbl(_data.LTop, 1500);
+            _lBot   = Dbl(_data.LBot, 1500);
+            _maxGap = Dbl(_data.MaxGap, 150);
+            _reach  = Dbl(_data.Reach, 300);
+        }
+
+        BarSpec Spec(string grade, string size, int cls, string name, string prefix,
+                     string dSize, string dName, string dPrefix)
+        {
+            BarSpec s = new BarSpec();
+            s.Grade  = Str(grade, "B500B");
+            s.Size   = Str(size, dSize);
+            s.Class  = Int(cls, 8);
+            s.Name   = Str(name, dName);
+            s.Prefix = Str(prefix, dPrefix);
+            return s;
+        }
+
+        string Str(string v, string d) { return IsDefaultValue(v) || string.IsNullOrEmpty(v) ? d : v.Trim(); }
+        int Int(int v, int d) { return IsDefaultValue(v) ? d : v; }
+        double Dbl(double v, double d) { return IsDefaultValue(v) ? d : v; }
+
+        // ------------------------- Geometrija -------------------------
+        class Box
+        {
+            public Part P;
+            public double X0, X1, Y0, Y1, Z0, Z1;
+            public double Xc { get { return (X0 + X1) / 2.0; } }
+            public double Yc { get { return (Y0 + Y1) / 2.0; } }
+        }
+
+        class Hit { public double Sg, Y, XEnd, ZBot; }
+
+        class Cluster
+        {
+            public double Sg, XEnd, ZBot;
+            public List<double> Ys = new List<double>();
+        }
+
+        bool Create(List<InputDefinition> input)
+        {
+            Identifier id = input[0].GetInput() as Identifier;
+            Part fill = id != null ? _model.SelectModelObject(id) as Part : null;
+            if (fill == null) return Fail("Nerasta parinkta užpildymo betono juosta (Gm.Ub).");
+
+            // Juostos ašis (globaliai) → vietinė sistema: X skersai, Y išilgai, Z aukštyn
+            TPoint origin; Vector yAxis;
+            if (!GetAxis(fill, out origin, out yAxis)) return Fail("Nepavyko nustatyti juostos krypties.");
+            Vector xAxis = yAxis.Cross(new Vector(0, 0, 1));
+            xAxis.Normalize();
+
+            // Plokščių paieška (globaliai, kol sistema dar globali)
+            List<Part> slabParts = new List<Part>();
+            if (_useC)
+            {
+                Solid fs = fill.GetSolid();
+                TPoint a = fs.MinimumPoint, b = fs.MaximumPoint;
+                TPoint smin = new TPoint(a.X - _reach, a.Y - _reach, a.Z - 2000);
+                TPoint smax = new TPoint(b.X + _reach, b.Y + _reach, b.Z + 2000);
+                Dictionary<int, bool> seen = new Dictionary<int, bool>();
+                ModelObjectEnumerator en = _model.GetModelObjectSelector().GetObjectsByBoundingBox(smin, smax);
+                while (en.MoveNext())
+                {
+                    Part p = en.Current as Part;
+                    if (p == null || seen.ContainsKey(p.Identifier.ID)) continue;
+                    seen[p.Identifier.ID] = true;
+                    if (HasPrefix(p, _slabPrefix)) slabParts.Add(p);
+                }
+            }
+
+            _model.GetWorkPlaneHandler().SetCurrentTransformationPlane(new TransformationPlane(origin, xAxis, yAxis));
+            fill.Select();
+            _fill = fill;
+            Box F = MakeBox(fill);
+
+            // ---- C strypai ----
+            List<Cluster> clusters = new List<Cluster>();
+            if (_useC) clusters = FindCClusters(slabParts, F);
+
+            bool cPlus = false, cMinus = false;   // + pusės C nugarėlė prie X0, − pusės – prie X1
+            double zSlabBot = double.MinValue;
+            foreach (Cluster c in clusters)
+            {
+                if (c.Sg > 0) cPlus = true; else cMinus = true;
+                zSlabBot = Math.Max(zSlabBot, c.ZBot);
+            }
+            bool hasC = clusters.Count > 0;
+
+            int cBars = 0;
+            foreach (Cluster c in clusters)
+            {
+                if (Insert(BuildCGroup(c, F), UbInfo.T_C)) cBars += c.Ys.Count;
+            }
+
+            // ---- Juostos armatūra ----
+            string stripInfo = "";
+            if (_useStrip)
+            {
+                double dC = hasC ? _c.D : 0.0;
+                Frame fr = new Frame();
+                fr.XL = F.X0 + _cover + (cPlus ? _c.D : 0.0);
+                fr.XR = F.X1 - _cover - (cMinus ? _c.D : 0.0);
+                fr.ZT = F.Z1 - _cover - dC;
+                fr.ZB = hasC ? zSlabBot + _cover + _c.D : F.Z0 + _cover;
+                fr.Y0 = F.Y0 + _cover;
+                fr.Y1 = F.Y1 - _cover;
+                stripInfo = PlaceStrip(F, fr);
+            }
+
+            if (_nGroups == 0)
+            {
+                List<string> all = new List<string>(_err);
+                all.AddRange(_warn);
+                if (all.Count == 0) all.Add("Tekla nesukūrė nė vienos strypų grupės. Patikrinkite parametrus.");
+                return Fail(string.Join("\n", all.ToArray()));
+            }
+
+            string msg = string.Format("{0} {1}: grupių {2}", UbInfo.PLUGIN, UbInfo.VERSIJA, _nGroups);
+            if (_useC) msg += ", C strypų " + cBars;
+            if (stripInfo.Length > 0) msg += ", " + stripInfo;
+            if (_nFailed > 0) msg += ". Nepavyko sukurti grupių: " + _nFailed;
+            Operation.DisplayPrompt(msg + ".");
+
+            List<string> notes = new List<string>(_err);
+            notes.AddRange(_warn);
+            if (notes.Count > 0) Warn("Armatūra sudėta, bet:\n\n" + string.Join("\n", notes.ToArray()));
+            return true;
+        }
+
+        bool Insert(RebarGroup g, int kind)
+        {
+            if (g == null) return false;
+            if (g.Insert())
+            {
+                g.SetUserProperty(UbInfo.TAG, kind);
+                _nGroups++;
+                return true;
+            }
+            _nFailed++;
+            return false;
+        }
+
+        // Vidinis armavimo „rėmas“ – paviršiai, iki kurių gali eiti juostos armatūra (C jau atimti)
+        class Frame { public double XL, XR, ZT, ZB, Y0, Y1; }
+
+        // ------------------------- Juostos armatūra -------------------------
+        string PlaceStrip(Box F, Frame fr)
+        {
+            double width = F.X1 - F.X0;
+            if (fr.Y1 - fr.Y0 < 100) { _err.Add("Juosta per trumpa juostos armatūrai."); return ""; }
+
+            bool wantO = _mode == 1 || (_mode == 0 && width >= _oMinWidth - 0.5);
+            if (wantO)
+            {
+                string why;
+                if (OFits(fr, out why)) return PlaceO(fr);
+                if (_mode == 1) { _err.Add("O apkaba netelpa: " + why); return ""; }
+                _warn.Add("Juostos plotis " + Fmt(width) + " mm ≥ " + Fmt(_oMinWidth) + " mm, bet O apkaba netelpa (" + why + ") – sudėtos kopėtėlės.");
+            }
+
+            // Kopėtėlės
+            if (fr.ZT - fr.ZB - _kl.D < 0) { _err.Add("Kopėtėlės netelpa į juostos aukštį."); return ""; }
+            double xl = fr.XL + _kl.D / 2.0, xr = fr.XR - _kl.D / 2.0;
+            double clear = (xr - _kl.D / 2.0 - _kr.D) - (xl + _kl.D / 2.0 + _kr.D);
+            if (clear >= _kGap) return PlaceLadders(fr, new double[] { xl, xr }, new double[] { +1, -1 });
+
+            if (fr.XR - fr.XL >= _kl.D + _kr.D)
+            {
+                double xc = (fr.XL + fr.XR) / 2.0 - _kr.D / 2.0;
+                return PlaceLadders(fr, new double[] { xc }, new double[] { +1 });
+            }
+            _err.Add("Juosta per siaura – netelpa nė viena kopėtėlė (plotis " + Fmt(width) + " mm).");
+            return "";
+        }
+
+        bool OFits(Frame fr, out string why)
+        {
+            why = "";
+            double dS = _os.D, dL = _ol.D, rS = _os.R;
+            double w = (fr.XR - fr.XL) - dS;       // apkabos ašių atstumas
+            double h = (fr.ZT - fr.ZB) - dS;
+            double need = 2.0 * (rS + dS / 2.0);    // du lenkimai
+            if (w < need || h < need) { why = "per mažas lenkimo spinduliui"; return false; }
+            double innerW = (fr.XR - fr.XL) - 2 * dS, innerH = (fr.ZT - fr.ZB) - 2 * dS;
+            if (innerW < 2 * dL || innerH < 2 * dL) { why = "netelpa išilginiai strypai"; return false; }
+            double needW = (Math.Max(_nTop, _nBot)) * dL, needH = (_nSide + 2) * dL;
+            if (innerW < needW || innerH < needH) { why = "netelpa nurodytas strypų kiekis"; return false; }
+            return true;
+        }
+
+        string PlaceO(Frame fr)
+        {
+            double dS = _os.D, dL = _ol.D;
+            // Apkaba (ašis)
+            double xa = fr.XL + dS / 2.0, xb = fr.XR - dS / 2.0;
+            double za = fr.ZB + dS / 2.0, zb = fr.ZT - dS / 2.0;
+            double ys = fr.Y0 + dS / 2.0, ye = fr.Y1 - dS / 2.0;
+
+            List<TPoint> pts = new List<TPoint>();
+            pts.Add(new TPoint(xa, ys, zb));
+            pts.Add(new TPoint(xb, ys, zb));
+            pts.Add(new TPoint(xb, ys, za));
+            pts.Add(new TPoint(xa, ys, za));
+            pts.Add(new TPoint(xa, ys, zb));
+            // Kablys: standartinis (ilgis ir spindulys – iš rebar katalogo pagal markę ir Ø, kaip Tekla rebar taisyklės);
+            // savas – tik įrašius l_k arba nestandartinį kampą.
+            RebarHookData hook = new RebarHookData();
+            bool std = _hookFactor <= 0 && (Math.Abs(_hookAngle - 90) < 0.5 || Math.Abs(_hookAngle - 135) < 0.5 || Math.Abs(_hookAngle - 180) < 0.5);
+            if (std)
+            {
+                hook.Shape = Math.Abs(_hookAngle - 90) < 0.5 ? RebarHookData.RebarHookShapeEnum.HOOK_90_DEGREES
+                           : Math.Abs(_hookAngle - 180) < 0.5 ? RebarHookData.RebarHookShapeEnum.HOOK_180_DEGREES
+                           : RebarHookData.RebarHookShapeEnum.HOOK_135_DEGREES;
+            }
+            else
+            {
+                hook.Shape  = RebarHookData.RebarHookShapeEnum.CUSTOM_HOOK;
+                hook.Angle  = _hookAngle;
+                hook.Length = (_hookFactor > 0 ? _hookFactor : 10) * _os.Dn;
+                hook.Radius = _os.R;
+            }
+            RebarGroup st = Group(pts, _os, new TPoint(xa, ys, zb), new TPoint(xa, ye, zb),
+                RebarGroup.RebarGroupSpacingTypeEnum.SPACING_TYPE_TARGET_SPACE, _oSpacing, hook);
+            Insert(st, UbInfo.T_APKABA);
+
+            // Išilginiai apkabos kampuose ir tarp jų
+            double xl = fr.XL + dS + dL / 2.0, xr = fr.XR - dS - dL / 2.0;
+            double zl = fr.ZB + dS + dL / 2.0, zu = fr.ZT - dS - dL / 2.0;
+            int n = 0;
+            n += LongLayerX(fr, _ol, xl, xr, zu, _nTop);
+            n += LongLayerX(fr, _ol, xl, xr, zl, _nBot);
+            if (_nSide > 0)
+            {
+                double step = (zu - zl) / (_nSide + 1);
+                n += LongLayerZ(fr, _ol, xl, zl + step, zu - step, _nSide);
+                n += LongLayerZ(fr, _ol, xr, zl + step, zu - step, _nSide);
+            }
+            return "O apkaba, išilginių " + n;
+        }
+
+        string PlaceLadders(Frame fr, double[] xs, double[] inward)
+        {
+            double dL = _kl.D, dR = _kr.D;
+            double zl = fr.ZB + dL / 2.0, zu = fr.ZT - dL / 2.0;
+            int n = 0;
+            // Išilginiai: viršus ir apačia, viena grupė visoms kopėtėlėms
+            double x0 = xs[0], x1 = xs[xs.Length - 1];
+            n += LongLayerX(fr, _kl, x0, x1, zu, xs.Length, UbInfo.T_KOP_ISILG);
+            n += LongLayerX(fr, _kl, x0, x1, zl, xs.Length, UbInfo.T_KOP_ISILG);
+
+            // Strypeliai – vertikalūs, privirinti iš vidinės pusės
+            double ys = fr.Y0 + dR / 2.0, ye = fr.Y1 - dR / 2.0;
+            for (int i = 0; i < xs.Length; i++)
+            {
+                double xr = xs[i] + inward[i] * (dL / 2.0 + dR / 2.0);
+                List<TPoint> pts = new List<TPoint>();
+                pts.Add(new TPoint(xr, ys, zl));
+                pts.Add(new TPoint(xr, ys, zu));
+                RebarGroup g = Group(pts, _kr, new TPoint(xr, ys, zl), new TPoint(xr, ye, zl),
+                    RebarGroup.RebarGroupSpacingTypeEnum.SPACING_TYPE_TARGET_SPACE, _krSpacing, null);
+                Insert(g, UbInfo.T_KOP_STRYP);
+            }
+            return (xs.Length == 2 ? "2 kopėtėlės" : "1 kopėtėlė") + ", išilginių " + n;
+        }
+
+        // Tiesūs išilginiai strypai vienu aukščiu z, nuo x0 iki x1 (count vnt.); grąžina strypų skaičių
+        int LongLayerX(Frame fr, BarSpec s, double x0, double x1, double z, int count)
+        {
+            return LongLayerX(fr, s, x0, x1, z, count, UbInfo.T_ISILG);
+        }
+
+        int LongLayerX(Frame fr, BarSpec s, double x0, double x1, double z, int count, int kind)
+        {
+            int n = 0;
+            foreach (double[] seg in Segments(fr.Y0, fr.Y1, s.Dn))
+            {
+                List<TPoint> pts = new List<TPoint>();
+                pts.Add(new TPoint(x0, seg[0], z));
+                pts.Add(new TPoint(x0, seg[1], z));
+                RebarGroup g = Group(pts, s, new TPoint(x0, seg[0], z), new TPoint(count > 1 ? x1 : x0 + 1.0, seg[0], z),
+                    RebarGroup.RebarGroupSpacingTypeEnum.SPACING_TYPE_EXACT_NUMBER, count, null);
+                if (Insert(g, kind)) n += count;
+            }
+            return n;
+        }
+
+        // Tiesūs išilginiai strypai vienoje vertikalėje x, nuo z0 iki z1 (count vnt.)
+        int LongLayerZ(Frame fr, BarSpec s, double x, double z0, double z1, int count)
+        {
+            int n = 0;
+            foreach (double[] seg in Segments(fr.Y0, fr.Y1, s.Dn))
+            {
+                List<TPoint> pts = new List<TPoint>();
+                pts.Add(new TPoint(x, seg[0], z0));
+                pts.Add(new TPoint(x, seg[1], z0));
+                RebarGroup g = Group(pts, s, new TPoint(x, seg[0], z0), new TPoint(x, seg[0], count > 1 ? z1 : z0 + 1.0),
+                    RebarGroup.RebarGroupSpacingTypeEnum.SPACING_TYPE_EXACT_NUMBER, count, null);
+                if (Insert(g, UbInfo.T_ISILG)) n += count;
+            }
+            return n;
+        }
+
+        // Ilgio dalijimas į strypus ≤ MaxBarLen su užleidimu LapFactor·Ø
+        List<double[]> Segments(double y0, double y1, double d)
+        {
+            List<double[]> list = new List<double[]>();
+            double L = y1 - y0, lap = _lapFactor * d;
+            if (_maxBarLen <= lap + 100 || L <= _maxBarLen)
+            {
+                list.Add(new double[] { y0, y1 });
+                return list;
+            }
+            int n = (int)Math.Ceiling((L - lap) / (_maxBarLen - lap));
+            double seg = (L + (n - 1) * lap) / n;
+            for (int i = 0; i < n; i++)
+            {
+                double a = y0 + i * (seg - lap);
+                list.Add(new double[] { a, Math.Min(a + seg, y1) });
+            }
+            return list;
+        }
+
+        RebarGroup Group(List<TPoint> pts, BarSpec s, TPoint start, TPoint end,
+                         RebarGroup.RebarGroupSpacingTypeEnum spacingType, double spacing, RebarHookData hook)
+        {
+            Polygon pg = new Polygon();
+            foreach (TPoint p in pts) pg.Points.Add(p);
+
+            RebarGroup g = new RebarGroup();
+            g.Polygons.Add(pg);
+            g.Size = s.Size;
+            g.Grade = s.Grade;
+            g.Name = s.Name;
+            g.Class = s.Class;
+            g.RadiusValues = new ArrayList { s.R };
+            g.NumberingSeries = new NumberingSeries(s.Prefix, 1);
+            g.StartHook = hook ?? new RebarHookData { Shape = RebarHookData.RebarHookShapeEnum.NO_HOOK };
+            g.EndHook = hook ?? new RebarHookData { Shape = RebarHookData.RebarHookShapeEnum.NO_HOOK };
+            g.OnPlaneOffsets = new ArrayList();
+            for (int i = 0; i < pg.Points.Count - 1; i++) g.OnPlaneOffsets.Add(0.0);
+            g.FromPlaneOffset = 0.0;
+            g.StartFromPlaneOffset = 0.0;
+            g.EndFromPlaneOffset = 0.0;
+            g.StartPointOffsetValue = 0.0;
+            g.EndPointOffsetValue = 0.0;
+            g.ExcludeType = RebarGroup.ExcludeTypeEnum.EXCLUDE_TYPE_NONE;
+            g.StartPoint = start;
+            g.EndPoint = end;
+            g.SpacingType = spacingType;
+            g.Spacings = new ArrayList { spacing };
+            g.Father = _fill;
+            return g;
+        }
+
+        Part _fill;   // juosta – visų grupių tėvas
+
+        // ------------------------- C strypai (iš HC_Diafragma_C v2.0) -------------------------
+        List<Cluster> FindCClusters(List<Part> slabParts, Box F)
+        {
+            List<Cluster> none = new List<Cluster>();
+            if (slabParts.Count == 0)
+            {
+                _warn.Add(string.Format("C strypai nesudėti: prie juostos nerasta plokščių su prefiksu {0} (paieškos atstumas {1} mm).",
+                    _slabPrefix, Fmt(_reach)));
+                return none;
+            }
+
+            List<Box> sideMinus = new List<Box>(), sidePlus = new List<Box>();
+            foreach (Part p in slabParts)
+            {
+                p.Select();
+                TPoint s; Vector d;
+                if (!GetAxis(p, out s, out d) || Math.Abs(d.X) < 0.95) continue;   // plokštė statmena juostai
+                Box sb = MakeBox(p);
+                double dx = Math.Max(0, Math.Max(F.X0 - sb.X1, sb.X0 - F.X1));
+                bool yOverlap = sb.Y1 > F.Y0 - TOL && sb.Y0 < F.Y1 + TOL;
+                if (dx > _reach || !yOverlap) continue;
+                if (sb.Xc < F.Xc) sideMinus.Add(sb); else sidePlus.Add(sb);
+            }
+            if (sidePlus.Count + sideMinus.Count == 0)
+            {
+                _warn.Add(string.Format("C strypai nesudėti: rasta plokščių {0} vnt., bet nė viena nesiremia į šią juostą statmenai (atstumas {1} mm).",
+                    slabParts.Count, Fmt(_reach)));
+                return none;
+            }
+
+            List<Hit> hits = new List<Hit>();
+            CollectJoints(sidePlus,  +1.0, F, hits);
+            CollectJoints(sideMinus, -1.0, F, hits);
+            if (hits.Count == 0)
+            {
+                _warn.Add(string.Format("C strypai nesudėti: nerasta siūlių tarp plokščių (didžiausias tarpas {0} mm).", Fmt(_maxGap)));
+                return none;
+            }
+            return MakeClusters(hits);
+        }
+
+        // sg = +1: plokštės +X pusėje (jų galas X0 prie juostos); sg = -1: -X pusėje (galas X1)
+        void CollectJoints(List<Box> slabs, double sg, Box F, List<Hit> hits)
+        {
+            slabs.Sort(delegate (Box p, Box q) { return p.Yc.CompareTo(q.Yc); });
+            for (int i = 0; i < slabs.Count - 1; i++)
+            {
+                Box A = slabs[i], B = slabs[i + 1];
+                double gap = B.Y0 - A.Y1;
+                if (gap < -5.0 || gap > _maxGap) continue;
+
+                double yj = (A.Y1 + B.Y0) / 2.0;
+                if (yj < F.Y0 - TOL || yj > F.Y1 + TOL) continue;
+
+                double xEnd = sg > 0 ? (A.X0 + B.X0) / 2.0 : (A.X1 + B.X1) / 2.0;
+                Hit h = new Hit();
+                h.Sg = sg; h.Y = yj; h.XEnd = xEnd; h.ZBot = Math.Max(A.Z0, B.Z0);
+                hits.Add(h);
+            }
+        }
+
+        static List<Cluster> MakeClusters(List<Hit> hits)
+        {
+            List<Cluster> list = new List<Cluster>();
+            foreach (Hit h in hits)
+            {
+                Cluster found = null;
+                foreach (Cluster c in list)
+                    if (c.Sg == h.Sg && Math.Abs(c.XEnd - h.XEnd) < SAME_TOL && Math.Abs(c.ZBot - h.ZBot) < SAME_TOL)
+                    { found = c; break; }
+                if (found == null)
+                {
+                    found = new Cluster();
+                    found.Sg = h.Sg; found.XEnd = h.XEnd; found.ZBot = h.ZBot;
+                    list.Add(found);
+                }
+                found.Ys.Add(h.Y);
+            }
+            foreach (Cluster c in list) c.Ys.Sort();
+            return list;
+        }
+
+        RebarGroup BuildCGroup(Cluster c, Box F)
+        {
+            double diam = _c.D;
+            double sg = c.Sg;
+            double ax = _cover + diam / 2.0;
+            double xOuter = sg > 0 ? F.X0 : F.X1;
+            double xBend = xOuter + sg * ax;
+            double xLegStart = xBend - sg * diam / 2.0;
+            double zt = F.Z1 - ax;
+            double zb = c.ZBot + ax;
+            double y0 = c.Ys[0];
+
+            List<TPoint> pts = new List<TPoint>();
+            pts.Add(new TPoint(xLegStart + sg * _lTop, y0, zt));
+            pts.Add(new TPoint(xBend, y0, zt));
+            if (zt - zb > diam)
+            {
+                pts.Add(new TPoint(xBend, y0, zb));
+                if (_lBot > 0) pts.Add(new TPoint(xLegStart + sg * _lBot, y0, zb));
+            }
+
+            TPoint p0 = pts[0];
+            if (c.Ys.Count == 1)
+                return Group(pts, _c, new TPoint(p0.X, y0, p0.Z), new TPoint(p0.X, y0 + 1.0, p0.Z),
+                    RebarGroup.RebarGroupSpacingTypeEnum.SPACING_TYPE_EXACT_NUMBER, 1, null);
+
+            RebarGroup g = Group(pts, _c, new TPoint(p0.X, y0, p0.Z), new TPoint(p0.X, c.Ys[c.Ys.Count - 1], p0.Z),
+                RebarGroup.RebarGroupSpacingTypeEnum.SPACING_TYPE_EXACT_SPACINGS, 0, null);
+            g.Spacings = new ArrayList();
+            for (int i = 1; i < c.Ys.Count; i++) g.Spacings.Add(c.Ys[i] - c.Ys[i - 1]);
+            return g;
+        }
+
+        // ------------------------- Pagalbinės -------------------------
+        internal static string Fmt(double v) { return v.ToString("0", CultureInfo.InvariantCulture); }
+
+        static Box MakeBox(Part p)
+        {
+            Solid sol = p.GetSolid();
+            TPoint mn = sol.MinimumPoint, mx = sol.MaximumPoint;
+            Box b = new Box();
+            b.P = p; b.X0 = mn.X; b.X1 = mx.X; b.Y0 = mn.Y; b.Y1 = mx.Y; b.Z0 = mn.Z; b.Z1 = mx.Z;
+            return b;
+        }
+
+        static bool HasPrefix(Part p, string prefix)
+        {
+            if (string.IsNullOrEmpty(prefix)) return false;
+            return Starts(p.PartNumber != null ? p.PartNumber.Prefix : null, prefix)
+                || Starts(p.AssemblyNumber != null ? p.AssemblyNumber.Prefix : null, prefix)
+                || Starts(p.Name, prefix);
+        }
+
+        static bool Starts(string s, string prefix)
+        {
+            return !string.IsNullOrEmpty(s) && s.StartsWith(prefix, StringComparison.OrdinalIgnoreCase);
+        }
+
+        // Ašis plane (be Z): sija – nuo pradžios iki galo; kontūrinė plokštė – ilgiausia kraštinė
+        internal static bool GetAxis(Part p, out TPoint start, out Vector dir)
+        {
+            start = new TPoint(); dir = new Vector();
+            Beam b = p as Beam;
+            ContourPlate cp = p as ContourPlate;
+            if (b != null)
+            {
+                start = new TPoint(b.StartPoint);
+                dir = new Vector(b.EndPoint.X - b.StartPoint.X, b.EndPoint.Y - b.StartPoint.Y, 0);
+            }
+            else if (cp != null && cp.Contour.ContourPoints.Count > 1)
+            {
+                ArrayList cps = cp.Contour.ContourPoints;
+                double best = -1;
+                for (int i = 0; i < cps.Count; i++)
+                {
+                    TPoint p1 = (TPoint)cps[i], p2 = (TPoint)cps[(i + 1) % cps.Count];
+                    double d = Distance.PointToPoint(p1, p2);
+                    if (d > best) { best = d; start = new TPoint(p1); dir = new Vector(p2.X - p1.X, p2.Y - p1.Y, 0); }
+                }
+            }
+            else
+            {
+                CoordinateSystem cs = p.GetCoordinateSystem();
+                start = new TPoint(cs.Origin);
+                dir = new Vector(cs.AxisX.X, cs.AxisX.Y, 0);
+            }
+            if (dir.GetLength() < 1.0) return false;
+            dir.Normalize();
+            return true;
+        }
+
+        // ---------- Rebar katalogas (rebar_database.inp) ----------
+        internal static bool Catalog(BarSpec s, out string err)
+        {
+            double r, d;
+            double dn;
+            bool ok = RebarCatalog(s.Grade, s.Size, out r, out d, out dn, out err);
+            s.R = r; s.D = d; s.Dn = dn;
+            return ok;
+        }
+
+        static bool RebarCatalog(string grade, string size, out double bendR, out double diam, out double nominal, out string err)
+        {
+            bendR = 0; diam = 0; nominal = 0; err = "";
+            try
+            {
+                Type chType = FindType("Tekla.Structures.Catalogs.CatalogHandler");
+                if (chType == null) { err = "Nepavyko pasiekti Tekla rebar katalogo."; return false; }
+                object ch = Activator.CreateInstance(chType);
+                object en = chType.GetMethod("GetRebarItems", Type.EmptyTypes).Invoke(ch, null);
+                MethodInfo moveNext = en.GetType().GetMethod("MoveNext");
+                PropertyInfo current = en.GetType().GetProperty("Current");
+                while ((bool)moveNext.Invoke(en, null))
+                {
+                    object it = current.GetValue(en, null);
+                    if (it == null) continue;
+                    if (!Same(Convert.ToString(Prop(it, "Grade")), grade) || !Same(Convert.ToString(Prop(it, "Size")), size)) continue;
+                    bendR = Convert.ToDouble(Prop(it, "BendRadius"), CultureInfo.InvariantCulture);
+                    object d = Prop(it, "ActualDiameter") ?? Prop(it, "NominalDiameter");
+                    diam = d != null ? Convert.ToDouble(d, CultureInfo.InvariantCulture)
+                                     : double.Parse(size.Replace(',', '.'), CultureInfo.InvariantCulture);
+                    // v1.6: vardinis – užleidimui ir kablio ilgiui (k·Ø); nėra – dydis, nėra ir jo – faktinis
+                    object dn = Prop(it, "NominalDiameter");
+                    double sz;
+                    nominal = dn != null ? Convert.ToDouble(dn, CultureInfo.InvariantCulture)
+                            : double.TryParse(size.Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out sz) ? sz : diam;
+                    if (nominal <= 0) nominal = diam;
+                    if (bendR <= 0) { err = "Rebar kataloge markei " + grade + ", dydžiui " + size + " nenurodytas lenkimo spindulys."; return false; }
+                    return true;
+                }
+                err = "Rebar kataloge nerasta: markė " + grade + ", dydis " + size + ".";
+                return false;
+            }
+            catch (Exception ex)
+            {
+                err = "Klaida skaitant rebar katalogą: " + (ex.InnerException != null ? ex.InnerException.Message : ex.Message);
+                return false;
+            }
+        }
+
+        static object Prop(object o, string name)
+        {
+            PropertyInfo p = o.GetType().GetProperty(name);
+            return p != null ? p.GetValue(o, null) : null;
+        }
+
+        static bool Same(string a, string b)
+        {
+            return string.Equals((a ?? "").Trim(), (b ?? "").Trim(), StringComparison.OrdinalIgnoreCase);
+        }
+
+        static Type FindType(string name)
+        {
+            foreach (System.Reflection.Assembly asm in AppDomain.CurrentDomain.GetAssemblies())
+            {
+                Type t = asm.GetType(name);
+                if (t != null) return t;
+            }
+            try
+            {
+                string dir = Path.GetDirectoryName(typeof(Model).Assembly.Location);
+                return System.Reflection.Assembly.LoadFrom(Path.Combine(dir, "Tekla.Structures.Catalogs.dll")).GetType(name);
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine("UB FindType: " + ex.Message);
+                return null;
+            }
+        }
+    }
+}
