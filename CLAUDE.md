@@ -185,4 +185,5 @@ Klaidas taisyti pagal Error List.
 | 2026-12-01 | 140 | Push į https://github.com/JonasVasiliauskas/Ziedo_Armavimas | Pirmas commit (33 failai) įkeltas, main seka origin/main. Kolegė ej912 – pakviečia Jonas: Settings → Collaborators |
 | 2026-12-01 | 141 | Pakviečiau | Kolegė ej912 pakviesta į Ziedo_Armavimas (Write) |
 | 2026-12-01 | 142 | Paleidau Teklą, tikrink | Per API (ID po perkrovimo nauji): KA v1.5 – L60 atpažįstamas kaip L, 3 strypai, lenkimai betone ✅; T1/T2/LH nepakito ✅; T1 su a₁ = 3000 – kojelės apkirptos 32 mm (c + Ø/2) nuo juostos galų ✅, grąžinta 1000. UA v1.6 – L_max = 2500: užleidimas 600 (= 50·Ø12) ✅, grąžinta 12000 |
+| 2026-12-01 | 143 | Pratestuok UA su modeliuotais atvejais | Sukurta X 346,5–393,5 m, Y −60…−45 m (žemiau modelio): TEST_UA_O2 / K2 / K1 / SAND / BE (juostos + HCS200 plokščių kopijos, siūlės 20 mm). O2 ✅ (O C viduje, C abiejose pusėse); K2 (140) ✅ 1 kopėtėlė per vidurį; SAND (15000) ✅ 2 strypai, užleidimas 600; BE ✅ be C. K1 (80) – tik C + langas „netelpa nė viena kopėtėlė“ (kaip suplanuota). ❌ Kai siūlės abiejose pusėse sutampa – abiejų pusių C kojelės juostoje sutampa (ta pati y, z). Laukia sprendimo |
 | | | | |

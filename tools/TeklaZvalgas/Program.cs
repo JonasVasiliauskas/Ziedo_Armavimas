@@ -85,15 +85,100 @@ class P
         model.CommitChanges();
     }
 
+    // UA bandomieji atvejai: juostos (srcStrip kopijos, išilgai Y) ir HC plokštės (srcSlab kopijos, išilgai X, skersai juostos).
+    // Vieta – X nuo 350 m, Y nuo −60 m (žemiau viso modelio, šalia TEST_KA). Visi pavadinti TEST_UA_….
+    static void KurtiUa(Model model, int srcStripId, int srcSlabId)
+    {
+        var st = model.SelectModelObject(new Tekla.Structures.Identifier(srcStripId)) as Beam;
+        var sl = model.SelectModelObject(new Tekla.Structures.Identifier(srcSlabId)) as Beam;
+        if (st == null || sl == null) { Console.WriteLine("Nerasta juosta ar plokštė"); return; }
+        double zSt = st.StartPoint.Z, zSl = sl.StartPoint.Z;
+        Func<Beam, string, double, double, double, double, double, string, Beam> copy = (src, name, xa, ya, xb, yb, z, prof) =>
+        {
+            var b = new Beam();
+            b.StartPoint = new Tekla.Structures.Geometry3d.Point(xa, ya, z);
+            b.EndPoint = new Tekla.Structures.Geometry3d.Point(xb, yb, z);
+            b.Profile.ProfileString = prof ?? src.Profile.ProfileString;
+            b.Material.MaterialString = src.Material.MaterialString;
+            b.Class = src.Class;
+            b.Name = name;
+            b.Position.Plane = src.Position.Plane; b.Position.PlaneOffset = src.Position.PlaneOffset;
+            b.Position.Depth = src.Position.Depth; b.Position.DepthOffset = src.Position.DepthOffset;
+            b.Position.Rotation = src.Position.Rotation; b.Position.RotationOffset = src.Position.RotationOffset;
+            b.PartNumber.Prefix = src.PartNumber.Prefix; b.AssemblyNumber.Prefix = src.AssemblyNumber.Prefix;
+            b.Insert();
+            return b;
+        };
+        // name, juostos plotis, ilgis, plokštės: 0 – nėra, 1 – viena pusė (+X), 2 – abi
+        var cases = new[] {
+            Tuple.Create("TEST_UA_O2", 500.0, 6000.0, 2),
+            Tuple.Create("TEST_UA_K2", 140.0, 6000.0, 2),
+            Tuple.Create("TEST_UA_K1", 80.0, 6000.0, 2),
+            Tuple.Create("TEST_UA_SAND", 500.0, 15000.0, 1),
+            Tuple.Create("TEST_UA_BE", 500.0, 6000.0, 0) };
+        string sp = st.Profile.ProfileString;            // pvz. 220*500 – aukštis*plotis
+        string h = sp.Contains("*") ? sp.Substring(0, sp.IndexOf('*')) : "220";
+        double x = 350000, y0 = -60000;
+        const double slabW = 1200, gap = 20, slabL = 3000;
+        foreach (var c in cases)
+        {
+            double hw = c.Item2 / 2;
+            var strip = copy(st, c.Item1, x, y0, x, y0 + c.Item3, zSt, h + "*" + c.Item2.ToString("0"));
+            int ns = 0;
+            for (double yc = y0 + slabW / 2; yc + slabW / 2 <= y0 + c.Item3 + 1; yc += slabW + gap)
+            {
+                if (c.Item4 >= 1) { copy(sl, c.Item1, x + hw, yc, x + hw + slabL, yc, zSl, null); ns++; }
+                if (c.Item4 >= 2) { copy(sl, c.Item1, x - hw - slabL, yc, x - hw, yc, zSl, null); ns++; }
+            }
+            var comp = new Component();
+            comp.Name = "Uzpildymo_Betono_Armavimas";
+            comp.Number = BaseComponent.PLUGIN_OBJECT_NUMBER;
+            var ci = new ComponentInput();
+            ci.AddInputObject(strip);
+            comp.SetComponentInput(ci);
+            bool ok = comp.Insert();
+            var so = strip.GetSolid();
+            Console.WriteLine($"{c.Item1}: juosta id={strip.Identifier.ID} min=({so.MinimumPoint.X:0},{so.MinimumPoint.Y:0},{so.MinimumPoint.Z:0}) max=({so.MaximumPoint.X:0},{so.MaximumPoint.Y:0},{so.MaximumPoint.Z:0}), plokščių {ns}, UA Insert={ok} id={comp.Identifier.ID}");
+            x += 10000;
+        }
+        model.CommitChanges();
+    }
+
     static void Run()
     {
         var model = new Model();
         if (!model.GetConnectionStatus()) { Console.WriteLine("Nėra ryšio su Tekla"); return; }
         Console.WriteLine("Modelis: " + model.GetInfo().ModelName);
+        if (_args.Length > 2 && _args[0] == "kurtiua")
+        {
+            if (!model.GetInfo().ModelName.StartsWith("Modelis_2026")) { Console.WriteLine("Ne Modelis_2026 – nekuriu"); return; }
+            KurtiUa(model, int.Parse(_args[1]), int.Parse(_args[2]));
+            return;
+        }
         if (_args.Length > 1 && _args[0] == "kurtika")
         {
             if (!model.GetInfo().ModelName.StartsWith("Modelis_2026")) { Console.WriteLine("Ne Modelis_2026 – nekuriu"); return; }
             KurtiKa(model, int.Parse(_args[1]));
+            return;
+        }
+        if (_args.Length > 1 && _args[0] == "aplink")
+        {
+            // aplink <detalės id> [mm] – detalės aplink nurodytą (ribos ± mm), su tipu, profiliu, prefiksais ir ribomis
+            var c0 = model.SelectModelObject(new Tekla.Structures.Identifier(int.Parse(_args[1]))) as Part;
+            double r = _args.Length > 2 ? double.Parse(_args[2]) : 300;
+            var s0 = c0.GetSolid();
+            var en = model.GetModelObjectSelector().GetObjectsByBoundingBox(
+                new Tekla.Structures.Geometry3d.Point(s0.MinimumPoint.X - r, s0.MinimumPoint.Y - r, s0.MinimumPoint.Z - 2000),
+                new Tekla.Structures.Geometry3d.Point(s0.MaximumPoint.X + r, s0.MaximumPoint.Y + r, s0.MaximumPoint.Z + 2000));
+            var seen = new System.Collections.Generic.HashSet<int>();
+            while (en.MoveNext())
+            {
+                var p = en.Current as Part;
+                if (p == null || !seen.Add(p.Identifier.ID)) continue;
+                var so = p.GetSolid();
+                Console.WriteLine($"{p.GetType().Name,-12} id={p.Identifier.ID} '{p.Name}' {p.Profile.ProfileString} part={p.PartNumber.Prefix} asm={p.AssemblyNumber.Prefix} " +
+                    $"min=({so.MinimumPoint.X:0},{so.MinimumPoint.Y:0},{so.MinimumPoint.Z:0}) max=({so.MaximumPoint.X:0},{so.MaximumPoint.Y:0},{so.MaximumPoint.Z:0})");
+            }
             return;
         }
         if (_args.Length > 0 && (_args[0] == "ribos" || _args[0] == "perkelk"))
