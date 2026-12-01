@@ -190,4 +190,6 @@ Klaidas taisyti pagal Error List.
 | 2026-12-01 | 145 | Uždariau, diek | Įdiegta UA v1.7, DLL sutampa su build. Laukiama Teklos – patikra per API (O2, K2, K1) |
 | 2026-12-01 | 146 | Atidarytas, tikrink (UA v1.7) | Per API: O2, K2, K1 – − pusės C paslinkti per 14 mm (−58776 vs −58790), nebesutampa ✅. Pastaba: 20 mm bandomojoje siūlėje paslinktas strypas ~11 mm įlenda į plokštės kraštą (sutarta – ne per vidurį) |
 | 2026-12-01 | 147 | Palik galimybę nedaryti sandūrų | UA v1.8: „Sandūros: Daryti / Nedaryti“ (NoLap, numatyta Daryti) – nedarant išilginiai vientisi; schema rodo vientisą strypą. Tušti laukai dialoge: neaktyvaus skirtuko laukus Tekla užpildo (tuščiais) tik jį atidarius – numatytosios dabar įrašomos ir perjungus skirtuką (KA v1.6). Build 0/0, neįdiegta |
+| 2026-12-01 | 148 | Uždariau, diek | Įdiegta UA v1.8 / KA v1.6, DLL sutampa su build. Laukiama Teklos – NoLap patikra per API |
+| 2026-12-01 | 149 | Atidarytas, tikrink (NoLap) | Per API TEST_UA_SAND: NoLap=1 – išilginiai vientisi 14950 mm (−59975…−45025) ✅; NoLap=0 – vėl 2 strypai su 600 užleidimu ✅ (grąžinta) |
 | | | | |
