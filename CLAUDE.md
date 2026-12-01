@@ -192,4 +192,5 @@ Klaidas taisyti pagal Error List.
 | 2026-12-01 | 147 | Palik galimybę nedaryti sandūrų | UA v1.8: „Sandūros: Daryti / Nedaryti“ (NoLap, numatyta Daryti) – nedarant išilginiai vientisi; schema rodo vientisą strypą. Tušti laukai dialoge: neaktyvaus skirtuko laukus Tekla užpildo (tuščiais) tik jį atidarius – numatytosios dabar įrašomos ir perjungus skirtuką (KA v1.6). Build 0/0, neįdiegta |
 | 2026-12-01 | 148 | Uždariau, diek | Įdiegta UA v1.8 / KA v1.6, DLL sutampa su build. Laukiama Teklos – NoLap patikra per API |
 | 2026-12-01 | 149 | Atidarytas, tikrink (NoLap) | Per API TEST_UA_SAND: NoLap=1 – išilginiai vientisi 14950 mm (−59975…−45025) ✅; NoLap=0 – vėl 2 strypai su 600 užleidimu ✅ (grąžinta) |
+| 2026-12-01 | 150 | Taip, užpildyti | Dialogo laukai užpildyti visuose skirtukuose (patvirtino Jonas Tekloje) – UA v1.8 / KA v1.6 patikrinta |
 | | | | |
