@@ -40,8 +40,8 @@ Data: 2026-12-01. Paskutinė versija: **Monolito_Armavimas v1.1** (`Monolito_Arm
 
 | Komponentas | Versija | Įvestis | Žymė | Raidės | Būsena |
 |---|---|---|---|---|---|
-| `Uzpildymo_Betono_Armavimas` | v1.6 (2026-12-01) | 1 juosta | `STRUCTUS_UB_ARMAV` | UA | v1.5 įdiegtas; dialogas perduoda reikšmes (patikrinta per API, NTop) |
-| `Monolitiniu_Ruozu_Kampu_Armavimas` | v1.5 (2026-12-01) | 2 juostos | `STRUCTUS_MR_KAMPAI` | KA | v1.4 įdiegtas; A varianto strypai nebesutampa (patikrinta per API) |
+| `Uzpildymo_Betono_Armavimas` | v1.6 (2026-12-01) | 1 juosta | `STRUCTUS_UB_ARMAV` | UA | v1.6 įdiegtas; patikrinta per API: dialogas, O, kopėtėlės, be C, vienos pusės plokštės, sandūros (600) |
+| `Monolitiniu_Ruozu_Kampu_Armavimas` | v1.5 (2026-12-01) | 2 juostos | `STRUCTUS_MR_KAMPAI` | KA | v1.5 įdiegtas; patikrinta per API: L 90°/60° (A, B), T (abi tvarkos), skirtingi aukščiai, kojelių apkirpimas |
 | `HC_Diafragma_C` (senas, atskiras `HcDiafragmaC.dll`) | v2.0 | 1 juosta | `STRUCTUS_HC_DIAFR` | HD | Paliekamas, kol modeliuose yra senų; po to pašalinti |
 
 Projekto failai: `Monolito_Armavimas.csproj`, `Uzpildymo_Betono_Armavimas.cs`, `Uzpildymo_Betono_Armavimas_Forma.cs`,
@@ -184,4 +184,5 @@ Klaidas taisyti pagal Error List.
 | 2026-12-01 | 139 | Sukurk GitHub projektą, dalintis su kolege (GitHub ej912) | `git init` + `.gitignore` (bin/obj). gh CLI neįdiegtas, git autorius nenustatytas – laukiama sprendimo; kolegė bus pakviesta kaip ej912 |
 | 2026-12-01 | 140 | Push į https://github.com/JonasVasiliauskas/Ziedo_Armavimas | Pirmas commit (33 failai) įkeltas, main seka origin/main. Kolegė ej912 – pakviečia Jonas: Settings → Collaborators |
 | 2026-12-01 | 141 | Pakviečiau | Kolegė ej912 pakviesta į Ziedo_Armavimas (Write) |
+| 2026-12-01 | 142 | Paleidau Teklą, tikrink | Per API (ID po perkrovimo nauji): KA v1.5 – L60 atpažįstamas kaip L, 3 strypai, lenkimai betone ✅; T1/T2/LH nepakito ✅; T1 su a₁ = 3000 – kojelės apkirptos 32 mm (c + Ø/2) nuo juostos galų ✅, grąžinta 1000. UA v1.6 – L_max = 2500: užleidimas 600 (= 50·Ø12) ✅, grąžinta 12000 |
 | | | | |
