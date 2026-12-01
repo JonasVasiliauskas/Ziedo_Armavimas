@@ -81,7 +81,25 @@ Projekto failai: `Monolito_Armavimas.csproj`, `Uzpildymo_Betono_Armavimas.cs`, `
 - Kojelės – atskiri laukai kiekvienai juostai, matuojama nuo lenkimo išorės. „1-oji juosta“ – pirmoji parinkta.
 - Numatyta: A, sluoksnis 25, atitraukimo Ø 12, kojelės 1000/1000, B500B Ø12, klasė 8, „Kampo lankstinys“, prefiksas KL.
 
-## 4. Kur sustota (2026-12-01)
+## 4. Kur sustota (2026-12-01 vakaras)
+
+**Įdiegta ir patikrinta Tekloje (Modelis_2026, per Open API – `tools\TeklaZvalgas`):** UA v1.8, KA v1.6.
+
+- Dialogas: laukai susieti su Tekla (Modify / Get veikia), numatytosios užpildomos visuose skirtukuose, schemos, piktogramos.
+- UA: O apkaba, 2 / 1 kopėtėlė, be C, plokštės vienoje pusėje, sandūros (užleidimas nuo vardinio Ø) ir „Nedaryti“,
+  kablys – standartinis iš katalogo, abiejų pusių C nebesutampa (paslenkama per Ø).
+- KA: L 90° / 60° (A, B), T (abi parinkimo tvarkos), skirtingi aukščiai, kojelių apkirpimas, strypai nebesutampa.
+- Bandomieji elementai modelyje (žemiau viso modelio, Y < −45 m): `TEST_KA_*` (X ≈ 338–342 m) ir `TEST_UA_*` (X ≈ 346–394 m).
+  Jonas paprašė kol kas palikti.
+- GitHub: https://github.com/JonasVasiliauskas/Ziedo_Armavimas (privatus, kolegė ej912 pakviesta).
+
+**Liko:**
+1. C strypų palyginimas su HC_Diafragma_C – reikia kolegės `HcDiafragmaC.dll`.
+2. Sandūros dedamos toje pačioje vietoje visiems strypams (8 skyrius – ar išskėsti).
+3. Siaurose (≈20 mm) siūlėse paslinktas antros pusės C įlenda į plokštės kraštą (sutarta – priimtina).
+4. Ištrinti `TEST_*` elementus, kai Jonas pasakys.
+
+### Ankstesnė eiga (2026-12-01, diegimo žingsniai)
 
 Diegiama **v1.3** (UA v1.3, KA v1.2 – nauja išvaizda):
 
@@ -193,4 +211,5 @@ Klaidas taisyti pagal Error List.
 | 2026-12-01 | 148 | Uždariau, diek | Įdiegta UA v1.8 / KA v1.6, DLL sutampa su build. Laukiama Teklos – NoLap patikra per API |
 | 2026-12-01 | 149 | Atidarytas, tikrink (NoLap) | Per API TEST_UA_SAND: NoLap=1 – išilginiai vientisi 14950 mm (−59975…−45025) ✅; NoLap=0 – vėl 2 strypai su 600 užleidimu ✅ (grąžinta) |
 | 2026-12-01 | 150 | Taip, užpildyti | Dialogo laukai užpildyti visuose skirtukuose (patvirtino Jonas Tekloje) – UA v1.8 / KA v1.6 patikrinta |
+| 2026-12-01 | 151 | Pushink į GitHub, šiandien baigiam | 4 skyrius – dienos santrauka ir likę darbai; viskas įkelta |
 | | | | |
