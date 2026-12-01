@@ -1,8 +1,9 @@
 ﻿// =====================================================================
 //  Užpildymo betono armavimas – Tekla Structures 2026 komponentas
 //
-//  VERSIJA v1.6 (2026-12-01)
+//  VERSIJA v1.7 (2026-12-01)
 //  Versijų istorija:
+//  v1.7 (2026-12-01) Kai siūlės abiejose juostos pusėse sutampa – − pusės C paslenkamas per Ø išilgai juostos (anksčiau gulėjo ant + pusės C).
 //  v1.6 (2026-12-01) Užleidimas l_s = k·Ø ir savas kablio ilgis l_k·Ø – nuo VARDINIO Ø (anksčiau nuo katalogo faktinio, Ø12 → 14).
 //  v1.5 (2026-12-01) Dialogo laukai vėl susieti su Tekla (anksčiau Modify / Get reikšmių neperduodavo – žr. StructusForma v1.5).
 //  v1.4 (2026-12-01) O apkabos kablys – standartinis Teklos (90 / 135 / 180°), ilgis ir spindulys iš rebar katalogo;
@@ -318,6 +319,10 @@ namespace MonolitoArmavimas
             }
             bool hasC = clusters.Count > 0;
 
+            // v1.7: kai siūlės abiejose pusėse sutampa, − pusės C juostoje gulėtų ant + pusės C (tos pačios y ir z).
+            // Tokį − pusės C paslenkame išilgai juostos per Ø (faktinį) – guli šalia, liečiasi (kaip KA).
+            int cShifted = ShiftOpposingC(clusters, F);
+
             int cBars = 0;
             foreach (Cluster c in clusters)
             {
@@ -349,6 +354,7 @@ namespace MonolitoArmavimas
 
             string msg = string.Format("{0} {1}: grupių {2}", UbInfo.PLUGIN, UbInfo.VERSIJA, _nGroups);
             if (_useC) msg += ", C strypų " + cBars;
+            if (cShifted > 0) msg += " (paslinkta per Ø dėl sutampančių siūlių: " + cShifted + ")";
             if (stripInfo.Length > 0) msg += ", " + stripInfo;
             if (_nFailed > 0) msg += ". Nepavyko sukurti grupių: " + _nFailed;
             Operation.DisplayPrompt(msg + ".");
@@ -666,6 +672,33 @@ namespace MonolitoArmavimas
             }
             foreach (Cluster c in list) c.Ys.Sort();
             return list;
+        }
+
+        int ShiftOpposingC(List<Cluster> clusters, Box F)
+        {
+            List<double> plus = new List<double>();
+            foreach (Cluster c in clusters) if (c.Sg > 0) plus.AddRange(c.Ys);
+            if (plus.Count == 0) return 0;
+            double d = _c.D, yMin = F.Y0 + _cover + d / 2.0, yMax = F.Y1 - _cover - d / 2.0;
+            int n = 0;
+            foreach (Cluster c in clusters)
+            {
+                if (c.Sg > 0) continue;
+                for (int i = 0; i < c.Ys.Count; i++)
+                {
+                    foreach (double yp in plus)
+                    {
+                        if (Math.Abs(c.Ys[i] - yp) >= d - 0.5) continue;
+                        double y = c.Ys[i] >= yp ? yp + d : yp - d;           // šalia, per Ø nuo + pusės C
+                        if (y > yMax || y < yMin) y = c.Ys[i] >= yp ? yp - d : yp + d;   // prie juostos galo – į kitą pusę
+                        c.Ys[i] = y;
+                        n++;
+                        break;
+                    }
+                }
+                c.Ys.Sort();
+            }
+            return n;
         }
 
         RebarGroup BuildCGroup(Cluster c, Box F)
