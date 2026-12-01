@@ -183,4 +183,5 @@ Klaidas taisyti pagal Error List.
 | 2026-12-01 | 138 | Taip, taisyk abi (KA) | KA v1.5: EndAt tolerancija pagal kampą (halfW_kitos / sin θ + halfW_savo · cos θ / sin θ + 50); kojelės apkerpamos iki juostos galo − c − Ø/2, pranešime – kiek. Įdiegta kartu su UA v1.6 (Tekla buvo uždaryta). Laukiama Teklos – patikra per API |
 | 2026-12-01 | 139 | Sukurk GitHub projektą, dalintis su kolege (GitHub ej912) | `git init` + `.gitignore` (bin/obj). gh CLI neįdiegtas, git autorius nenustatytas – laukiama sprendimo; kolegė bus pakviesta kaip ej912 |
 | 2026-12-01 | 140 | Push į https://github.com/JonasVasiliauskas/Ziedo_Armavimas | Pirmas commit (33 failai) įkeltas, main seka origin/main. Kolegė ej912 – pakviečia Jonas: Settings → Collaborators |
+| 2026-12-01 | 141 | Pakviečiau | Kolegė ej912 pakviesta į Ziedo_Armavimas (Write) |
 | | | | |
