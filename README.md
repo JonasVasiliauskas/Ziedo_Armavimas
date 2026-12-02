@@ -5,11 +5,14 @@ Viename `Monolito_Armavimas.dll`:
 | Komponentas | Versija | Įvestis | Žymė | Raidės |
 |---|---|---|---|---|
 | `Uzpildymo_Betono_Armavimas` | v1.9 | 1 juosta | `STRUCTUS_UB_ARMAV` | UA |
-| `Monolitiniu_Ruozu_Kampu_Armavimas` | v1.7 | 2 juostos | `STRUCTUS_MR_KAMPAI` | KA |
+| `Monolitiniu_Ruozu_Kampu_Armavimas` | v1.8 | 2 juostos | `STRUCTUS_MR_KAMPAI` | KA |
 
 **Abu patikrinti Tekloje per Open API** (žr. `CLAUDE.md`, 3 ir 9 skyriai).
 
 ## Pakeitimai
+
+KA v1.8 (2026-12-02): lankstiniai viršuje ir apačioje skirtinguose lygiuose (nesikerta) – 1-asis per c + 2·Ø iki strypo
+paviršiaus, kiekvienas kitas dar Ø (Ø – faktinis iš katalogo); numatytosios: kojelės 480 / 480, Teklos klasė 352, prefiksas tuščias.
 
 UA v1.9 / KA v1.7 (2026-12-01): „Plieno markė“ → „Armatūros klasė“, „Klasė“ → „Teklos klasė“; nenaudojamos armatūros
 laukai pilki (reikšmės lieka). UA numatytosios: išilginiai ir kopėtėlių išilginiai Ø12, Teklos klasė 193, „Armatūra“;

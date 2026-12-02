@@ -27,8 +27,7 @@ static class P
         });
         n += Shoot(new KaForma(), "KA", outDir, new Dictionary<string, string>
         {
-            { "Variant", "0" }, { "Cover", "25" }, { "OffDiam", "12" }, { "Leg1", "1000" }, { "Leg2", "1000" },
-            { "KGrade", "B500B" }, { "KSize", "12" }, { "KClass", "8" }, { "KName", "Kampo lankstinys" }, { "KPrefix", "KL" },
+            { "Variant", "0" },   // v1.8: kiti laukai – numatytosios (FillDefaults)
         });
         Console.WriteLine("OK " + n);
         return 0;

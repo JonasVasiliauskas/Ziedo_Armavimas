@@ -323,19 +323,25 @@ namespace MonolitoArmavimas
             Title(g, "Pjūvis per juostą");
             const float L = 140, R = 280, T = 50, B = 220, c = 22;
             Box(g, L, T, R - L, B - T, Part);
-            Dot(g, L + c, T + c, Bar, 5);
-            Dot(g, L + c, B - c, Bar, 5);
-            Leader(g, L + c, T + c, 320, 70, "viršuje", Orange);
-            Leader(g, L + c, B - c, 320, 200, "apačioje", Orange);
-            DimV(g, L - 14, T, T + c, "c + Ø_a", Ink);
-            Text(g, "Bendra abiejų juostų aukščio dalis.", 12, 232, Hint, 7.5f);
+            // v1.8: lygiai – 1-asis per c + 2·Ø iki strypo paviršiaus, kiti kas Ø (strypai nesikerta)
+            const float d = 10;
+            for (int k = 0; k < 3; k++)
+            {
+                Dot(g, L + 30 + k * 34, T + c + k * d, Bar, 5);
+                Dot(g, L + 30 + k * 34, B - c - k * d, Bar, 5);
+            }
+            Leader(g, L + 30, T + c, 300, 64, "1-asis lygis", Orange);
+            Leader(g, L + 98, T + c + 2 * d, 300, 92, "kiti – kas Ø", Orange);
+            Leader(g, L + 30, B - c, 300, 204, "apačioje – simetriškai", Orange);
+            DimV(g, L - 14, T, T + c - 5, "c + 2·Ø", Ink);
+            Text(g, "Bendra abiejų juostų aukščio dalis. Ø – faktinis (katalogas).", 12, 232, Hint, 7.5f);
 
             float y = 258;
             Text(g, "Lankstinys (grupė iš 2 strypų)", 12, y, Ink, 8f, true);
             string grade = Val("KGrade"), size = Val("KSize"), cls = Val("KClass"), name = Val("KName"), pref = Val("KPrefix");
             Text(g, "Armatūros klasė / Ø:  " + (grade ?? "B500B") + "  Ø" + (size ?? "12"), 20, y + 18, grade != null || size != null ? Orange : Hint, 8f);
-            Text(g, "Teklos klasė:  " + (cls ?? "8") + "     Pavadinimas:  " + (name ?? "Kampo lankstinys"), 20, y + 34, cls != null || name != null ? Orange : Hint, 8f);
-            Text(g, "Prefiksas:  " + (pref ?? "KL") + "     Lenkimo spindulys – iš katalogo", 20, y + 50, pref != null ? Orange : Hint, 8f);
+            Text(g, "Teklos klasė:  " + (cls ?? "352") + "     Pavadinimas:  " + (name ?? "Kampo lankstinys"), 20, y + 34, cls != null || name != null ? Orange : Hint, 8f);
+            Text(g, "Prefiksas:  " + (pref ?? "–") + "     Lenkimo spindulys – iš katalogo", 20, y + 50, pref != null ? Orange : Hint, 8f);
         }
 
         // =====================================================================================

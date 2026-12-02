@@ -17,7 +17,7 @@ namespace MonolitoArmavimas
 
     public static class KaInfo
     {
-        public const string VERSIJA = "v1.7 (2026-12-01)";
+        public const string VERSIJA = "v1.8 (2026-12-02)";
         public const string TITLE   = "Monolitinių ruožų kampų armavimas";
         public const string PLUGIN  = "Monolitiniu_Ruozu_Kampu_Armavimas";
         public const string TAG     = "STRUCTUS_MR_KAMPAI";   // ≤ 21 simbolis

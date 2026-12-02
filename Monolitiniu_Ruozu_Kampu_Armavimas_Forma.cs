@@ -2,6 +2,7 @@
 //  Monolitinių ruožų kampų armavimas – komponento dialogas, STRUCTUS stilius
 //  VERSIJA – žr. KaInfo.VERSIJA (Info.cs)
 //
+//  v1.8 (2026-12-02): numatytosios – kojelės 480 / 480, Teklos klasė 352, prefiksas tuščias; pastaba apie lygius.
 //  v1.7 (2026-12-01): „Plieno markė“ → „Armatūros klasė“, „Klasė“ → „Teklos klasė“ (bendra StructusForma dalis).
 //  v1.3 (2026-12-01): tuščių laukų numatytosios reikšmės (kaip komponente).
 //  v1.2 (2026-12-01): STRUCTUS komponentų stilius – skirtukai su schemomis: Mazgas | Atitraukimai | Strypai | Apie.
@@ -35,16 +36,18 @@ namespace MonolitoArmavimas
             GroupBox b2 = NewBox("Atitraukimai ir kojelės");
             AddRow("c – apsauginis sluoksnis, mm", "Cover", "Distance", "25");
             AddRow("Ø_a – atitraukimo Ø (C / išilg.), mm", "OffDiam", "Distance", "12");
-            AddRow("a₁ – kojelė 1-oje juostoje, mm", "Leg1", "Distance", "1000");
-            AddRow("a₂ – kojelė 2-oje juostoje, mm", "Leg2", "Distance", "1000");
+            AddRow("a₁ – kojelė 1-oje juostoje, mm", "Leg1", "Distance", "480");
+            AddRow("a₂ – kojelė 2-oje juostoje, mm", "Leg2", "Distance", "480");
             FinishBox(off, b2,
-                "Atitraukimas nuo paviršių = c + Ø_a; strypo ašis – dar + Ø/2. " +
+                "Šonuose: atitraukimas nuo paviršių = c + Ø_a; strypo ašis – dar + Ø/2. " +
+                "Viršuje ir apačioje strypai skirtinguose lygiuose (nesikerta): 1-asis – c + 2·Ø iki strypo paviršiaus, " +
+                "kiekvienas kitas – dar Ø (Ø – faktinis iš katalogo). " +
                 "Kojelės matuojamos nuo lenkimo išorės. Juostų kampas gali būti ne 90°, aukščiai gali skirtis " +
                 "(imama abiem bendra aukščio dalis).");
 
             TabPage bars = AddTab(tabs, "Strypai", Schemes.KaBars);
             GroupBox b3 = NewBox("Lankstiniai");
-            AddBarRows("K", "Ø", "12", "Kampo lankstinys", "KL");
+            AddBarRows("K", "Ø", "12", "Kampo lankstinys", "", "352");
             FinishBox(bars, b3,
                 "Lankstiniai priskiriami pirmajai (T mazge – ištisinei) juostai. Lenkimo spindulys – iš rebar katalogo.");
 

@@ -1,8 +1,12 @@
 ﻿// =====================================================================
 //  Monolitinių ruožų kampų armavimas – Tekla Structures 2026 komponentas
 //
-//  VERSIJA v1.6 (2026-12-01)
+//  VERSIJA v1.8 (2026-12-02)
 //  Versijų istorija:
+//  v1.8 (2026-12-02) Strypai nebesikerta: viršuje / apačioje skirtingi lygiai – 1-asis per c + 2·Ø iki strypo paviršiaus,
+//                    kiekvienas kitas dar +Ø (Ø – faktinis iš katalogo); T mazge – 1-asis lygis. Šonuose – kaip anksčiau.
+//                    Numatytosios (Emilija): kojelės 480 / 480, Teklos klasė 352, prefiksas tuščias.
+//  v1.7 (2026-12-01) Dialogas: „Armatūros klasė“ / „Teklos klasė“ (StructusForma v1.9); skaičiavimai nepakeisti.
 //  v1.6 (2026-12-01) Dialogas: numatytosios įrašomos ir perjungus skirtuką (StructusForma v1.8); skaičiavimai nepakeisti.
 //  v1.5 (2026-12-01) Galo tolerancija pagal kampą (ne 90° L kampas nebeatpažįstamas kaip T); kojelės apkerpamos ties juostos galu (− sluoksnis), pranešime – kiek.
 //  v1.4 (2026-12-01) Dialogo laukai vėl susieti su Tekla (anksčiau Modify / Get reikšmių neperduodavo – žr. StructusForma v1.5).
@@ -126,14 +130,14 @@ namespace MonolitoArmavimas
             _variant = IsDefaultValue(_data.Variant) ? 0 : _data.Variant;
             _cover   = IsDefaultValue(_data.Cover) ? 25 : _data.Cover;
             _offDiam = IsDefaultValue(_data.OffDiam) ? 12 : _data.OffDiam;
-            _leg1    = IsDefaultValue(_data.Leg1) ? 1000 : _data.Leg1;
-            _leg2    = IsDefaultValue(_data.Leg2) ? 1000 : _data.Leg2;
+            _leg1    = IsDefaultValue(_data.Leg1) ? 480 : _data.Leg1;
+            _leg2    = IsDefaultValue(_data.Leg2) ? 480 : _data.Leg2;
             _s = new BarSpec();
             _s.Grade  = Str(_data.KGrade, "B500B");
             _s.Size   = Str(_data.KSize, "12");
-            _s.Class  = IsDefaultValue(_data.KClass) ? 8 : _data.KClass;
+            _s.Class  = IsDefaultValue(_data.KClass) ? 352 : _data.KClass;
             _s.Name   = Str(_data.KName, "Kampo lankstinys");
-            _s.Prefix = Str(_data.KPrefix, "KL");
+            _s.Prefix = Str(_data.KPrefix, "");
         }
 
         string Str(string v, string d) { return IsDefaultValue(v) || string.IsNullOrEmpty(v) ? d : v.Trim(); }
@@ -223,11 +227,14 @@ namespace MonolitoArmavimas
 
             // Aukščiai – bendra abiem juostoms dalis
             _s.D = _s.D <= 0 ? 12 : _s.D;
-            double off = _cover + _offDiam + _s.D / 2.0;    // nuo paviršiaus iki strypo ašies
-            double zTop = Math.Min(A.ZTop, B.ZTop) - off;
-            double zBot = Math.Max(A.ZBot, B.ZBot) + off;
-            if (zTop - zBot < _s.D)
-                return Fail("Juostų aukščiai nepersidengia pakankamai – lankstiniai netelpa.");
+            double off = _cover + _offDiam + _s.D / 2.0;    // šonuose: nuo paviršiaus iki strypo ašies
+            // v1.8: viršuje / apačioje – lygiais (LevelZ): 1-asis per c + 2·Ø iki strypo paviršiaus, kiti – kas Ø (faktinis)
+            double zTop = Math.Min(A.ZTop, B.ZTop);         // paviršiai
+            double zBot = Math.Max(A.ZBot, B.ZBot);
+            int maxLevel = (endA != 0 && endB != 0) ? (_variant == 0 ? 2 : 1) : 0;
+            if (LevelZ(zTop, zBot, maxLevel, true) - LevelZ(zTop, zBot, maxLevel, false) < _s.D)
+                return Fail("Juostų aukščiai nepersidengia pakankamai – lankstiniai netelpa (" + (maxLevel + 1) +
+                            " lygiai viršuje ir apačioje po c + 2·Ø + Ø).");
 
             int nBars;
             string kind;
@@ -260,6 +267,13 @@ namespace MonolitoArmavimas
             if (_nClipped > 0) msg += ". Kojelių sutrumpinta iki juostos galo: " + _nClipped;
             Operation.DisplayPrompt(msg + ".");
             return true;
+        }
+
+        // v1.8: strypo ašies aukštis lygyje k (0, 1, 2): nuo paviršiaus iki strypo paviršiaus c + 2·Ø + k·Ø (Ø – faktinis)
+        double LevelZ(double zTopSurf, double zBotSurf, int k, bool top)
+        {
+            double d = _cover + 2 * _s.D + k * _s.D + _s.D / 2.0;
+            return top ? zTopSurf - d : zBotSurf + d;
         }
 
         // Kur susikirtimas juostos atžvilgiu: -1 – prie pradžios, +1 – prie galo, 0 – viduryje, -2 – už ribų
@@ -307,15 +321,15 @@ namespace MonolitoArmavimas
             if (_variant == 0)
             {
                 // A: išorė–išorė – prie pat išorės; 2 ir 3 strypų išorinės kojelės – šalia jo, per Ø į vidų (v1.4: anksčiau sutapo)
-                n += LBar(A, aOut, aax, aay, _leg1, B, bOut, abx, aby, _leg2, zTop, zBot, KaInfo.T_OO);
+                n += LBar(A, aOut, aax, aay, _leg1, B, bOut, abx, aby, _leg2, LevelZ(zTop, zBot, 0, true), LevelZ(zTop, zBot, 0, false), KaInfo.T_OO);
                 Line2 aOut2 = FaceLine(A, ix, iy, nAx, nAy, off + _s.D), bOut2 = FaceLine(B, ix, iy, nBx, nBy, off + _s.D);
-                n += LBar(A, aOut2, aax, aay, _leg1, B, bIn, abx, aby, _leg2, zTop, zBot, KaInfo.T_OI);
-                n += LBar(A, aIn, aax, aay, _leg1, B, bOut2, abx, aby, _leg2, zTop, zBot, KaInfo.T_IO);
+                n += LBar(A, aOut2, aax, aay, _leg1, B, bIn, abx, aby, _leg2, LevelZ(zTop, zBot, 1, true), LevelZ(zTop, zBot, 1, false), KaInfo.T_OI);
+                n += LBar(A, aIn, aax, aay, _leg1, B, bOut2, abx, aby, _leg2, LevelZ(zTop, zBot, 2, true), LevelZ(zTop, zBot, 2, false), KaInfo.T_IO);
             }
             else
             {
-                n += LBar(A, aOut, aax, aay, _leg1, B, bIn, abx, aby, _leg2, zTop, zBot, KaInfo.T_OI);
-                n += LBar(A, aIn, aax, aay, _leg1, B, bOut, abx, aby, _leg2, zTop, zBot, KaInfo.T_IO);
+                n += LBar(A, aOut, aax, aay, _leg1, B, bIn, abx, aby, _leg2, LevelZ(zTop, zBot, 0, true), LevelZ(zTop, zBot, 0, false), KaInfo.T_OI);
+                n += LBar(A, aIn, aax, aay, _leg1, B, bOut, abx, aby, _leg2, LevelZ(zTop, zBot, 1, true), LevelZ(zTop, zBot, 1, false), KaInfo.T_IO);
             }
             return n;
         }
@@ -341,7 +355,7 @@ namespace MonolitoArmavimas
                 Line2 eFace = FaceLine(E, ix, iy, sx, sy, off);
                 double dirx = T.Dx, diry = T.Dy;
                 if (dirx * sx + diry * sy < 0) { dirx = -dirx; diry = -diry; }
-                n += LBar(T, tFar, dirx, diry, _leg1, E, eFace, aex, aey, _leg2, zTop, zBot, KaInfo.T_T);
+                n += LBar(T, tFar, dirx, diry, _leg1, E, eFace, aex, aey, _leg2, LevelZ(zTop, zBot, 0, true), LevelZ(zTop, zBot, 0, false), KaInfo.T_T);
             }
             return n;
         }
