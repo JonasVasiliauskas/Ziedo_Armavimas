@@ -1,8 +1,10 @@
 ﻿// =====================================================================
 //  Užpildymo betono armavimas – Tekla Structures 2026 komponentas
 //
-//  VERSIJA v1.21 (2026-12-03)
+//  VERSIJA v1.22 (2026-12-03)
 //  Versijų istorija:
+//  v1.22 (2026-12-03) Anga praleidžia C siūlėje tik kai iškirpimas kerta siūlę ir įlenda ≥ 50 mm į abi gretimas plokštes; v1.21 praleisdavo ir dėl
+//                    plokštės galo iškirpimų iki krašto (tikrajame modelyje dingo visi C siūlėse).
 //  v1.21 (2026-12-03) C nededami siūlėse, kurias kerta plokštės anga (BooleanPart: slab cut, part / polygon cut; line cut ir fitting – ne):
 //                    siūlė ± Ø/2, nuo plokštės galo per ilgesnę kojelę. Laukas CutC: Nedėti (numatytasis) / Dėti. Pranešime – kiek praleista.
 //  v1.20 (2026-12-03) Kraštiniai C dedami visada – ir už juostos ribų (gretimame ruože / užpildymo betone); v1.19 tokius praleisdavo.
@@ -158,6 +160,7 @@ namespace MonolitoArmavimas
     public class UzpildymoBetonoArmavimas : PluginBase
     {
         const double TOL      = 50.0;   // siūlė gali būti tiek už juostos ribų, mm
+        const double CUT_IN   = 50.0;   // v1.22: kiek anga turi įlįsti į abi gretimas plokštes, kad C siūlėje būtų praleistas, mm
         const double SAME_TOL = 5.0;    // vienodos formos siūlės – viena grupė, mm
 
         readonly Model _model;
@@ -837,7 +840,9 @@ namespace MonolitoArmavimas
                 if (yj < F.Y0 - TOL || yj > F.Y1 + TOL) continue;
 
                 double xEnd = sg > 0 ? (A.X0 + B.X0) / 2.0 : (A.X1 + B.X1) / 2.0;
-                if (CutAcross(A, yj, xEnd, sg) || CutAcross(B, yj, xEnd, sg)) { _nCutSkip++; continue; }   // v1.21: anga siūlėje
+                // v1.21: anga siūlėje; v1.22 – tik jei įlenda ≥ 50 mm į abi gretimas plokštes
+                double ya = Math.Min(A.Y1, yj) - CUT_IN, yb = Math.Max(B.Y0, yj) + CUT_IN;
+                if (CutAcross(A, ya, yb, xEnd, sg) || CutAcross(B, ya, yb, xEnd, sg)) { _nCutSkip++; continue; }
                 Hit h = new Hit();
                 h.Sg = sg; h.Y = yj; h.XEnd = xEnd; h.ZBot = Math.Max(A.Z0, B.Z0);
                 hits.Add(h);
@@ -864,7 +869,7 @@ namespace MonolitoArmavimas
                     double y = edge + e * (_edgeDist + d / 2.0);
                     // v1.20: dedama visada – ir už juostos ribų (gretimame ruože / užpildymo betone), kaip prašė Emilija
                     double xe = sg > 0 ? A.X0 : A.X1;
-                    if (CutAcross(A, y, xe, sg)) { _nCutSkip++; continue; }   // v1.21
+                    if (CutAcross(A, y - d / 2.0 - 1.0, y + d / 2.0 + 1.0, xe, sg)) { _nCutSkip++; continue; }   // v1.21
                     Hit h = new Hit();
                     h.Sg = sg; h.Y = y; h.XEnd = xe; h.ZBot = A.Z0;
                     hits.Add(h);
@@ -875,10 +880,11 @@ namespace MonolitoArmavimas
 
         // v1.21: ar plokštės s iškirpimas (BooleanPart – slab cut, part / polygon cut; ne line cut ir ne fitting) kerta C vietą:
         // siūlės linija y ± Ø/2, nuo plokštės galo xEnd į plokštę per ilgesnę kojelę
-        bool CutAcross(Box s, double y, double xEnd, double sg)
+        // v1.22: ya…yb – ką anga turi uždengti visą (siūlėje – nuo A.Y1 − 50 iki B.Y0 + 50, kraštinis – y ± Ø/2)
+        bool CutAcross(Box s, double ya, double yb, double xEnd, double sg)
         {
             if (_cutC || s.P == null) return false;
-            double r = _c.D / 2.0 + 1.0, len = Math.Max(_lTop, _lBot);
+            double len = Math.Max(_lTop, _lBot);
             double xa = sg > 0 ? xEnd - _cover : xEnd - len, xb = sg > 0 ? xEnd + len : xEnd + _cover;
             ModelObjectEnumerator en = s.P.GetBooleans();
             while (en.MoveNext())
@@ -889,7 +895,8 @@ namespace MonolitoArmavimas
                 Solid so = bp.OperativePart.GetSolid();
                 if (so == null) continue;
                 TPoint mn = so.MinimumPoint, mx = so.MaximumPoint;
-                if (mn.Y < y + r && mx.Y > y - r && mn.X < xb && mx.X > xa) return true;
+                // v1.22: anga turi kirsti C vietą skersai (abiejose pusėse) – plokštės galo iškirpimas iki jos krašto netrukdo
+                if (mn.Y <= ya && mx.Y >= yb && mn.X < xb && mx.X > xa) return true;
             }
             return false;
         }
