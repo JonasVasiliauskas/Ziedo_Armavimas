@@ -309,7 +309,10 @@ namespace MonolitoArmavimas
             DimH(g, x0, 380, y1 + 18, V("Leg1", "a₁"), Orange);
             DimV(g, x0 - 14, 70, y1, V("Leg2", "a₂"), Orange);
             DimV(g, x0 + W + 30, y1 - o, y1, "", Orange);
-            Text(g, V("Cover", "c") + " + " + V("OffDiam", "Ø_a") + " + Ø/2", x0 + W + 36, y1 - o - 2, Orange, 8f, false, true);
+            Text(g, V("B1", "b₁") + " (1-as sk.)", x0 + W + 36, y1 - o - 2, Orange, 8f, false, true);   // v1.13: b – iki strypo paviršiaus
+            DimH(g, x0, x0 + o - 2, 58, "", Orange);
+            Text(g, "b₁ (2-as sk.)", x0 + o + 6, 66, Orange, 8f);
+            Text(g, "b tuščia – c + Ø_a (iki strypo paviršiaus)", 196, 166, Hint, 7.5f);
             Text(g, "Kojelės matuojamos nuo lenkimo išorės.", 196, 100, Ink, 7.5f);
             Text(g, "Ø_a – C ar išilginio strypo skersmuo,", 196, 116, Ink, 7.5f);
             Text(g, "kad lankstinys eitų šalia jų.", 196, 130, Ink, 7.5f);

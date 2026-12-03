@@ -1,8 +1,10 @@
 ﻿// =====================================================================
 //  Monolitinių ruožų kampų armavimas – Tekla Structures 2026 komponentas
 //
-//  VERSIJA v1.12 (2026-12-03)
+//  VERSIJA v1.13 (2026-12-03)
 //  Versijų istorija:
+//  v1.13 (2026-12-03) Laukai b₁, b₂, b₃ – kiekvieno lankstinio atstumai nuo šono iki strypo paviršiaus „1-oje 2-oje juostoje“
+//                    (T – ištisinėje, besibaigiančioje; vienas skaičius – abu; tuščia – kaip anksčiau c + Ø_a). Tikrinama ≥ c ir telpa.
 //  v1.12 (2026-12-03) Lankstinių pradinis numeris (KStart; tuščia – 1).
 //  v1.11 (2026-12-03) T mazgas: antrasis lankstinys – 2-ajame lygyje (h₂, tuščia – a₀ + Ø), kad nesikirstų su pirmuoju (h₁).
 //                    Pavadinimas – numatytasis tuščias (galima palikti tuščią; anksčiau tuščias → „Kampo lankstinys“).
@@ -69,6 +71,9 @@ namespace MonolitoArmavimas
         [StructuresField("H1")]        public string H1;        // v1.10: 1-ojo lankstinio „viršus apačia“, mm; tuščia – a₀
         [StructuresField("H2")]        public string H2;        // v1.10: 2-ojo; tuščia – a₀ + Ø
         [StructuresField("H3")]        public string H3;        // v1.10: 3-iojo; tuščia – a₀ + 2·Ø
+        [StructuresField("B1")]        public string B1;        // v1.13: 1-ojo lankstinio atstumai nuo šono „1-oje 2-oje juostoje“; tuščia – c + Ø_a
+        [StructuresField("B2")]        public string B2;        // v1.13: 2-ojo
+        [StructuresField("B3")]        public string B3;        // v1.13: 3-iojo
     }
 
     [Plugin(KaInfo.PLUGIN)]
@@ -83,6 +88,7 @@ namespace MonolitoArmavimas
         int _variant;
         double _cover, _offDiam, _leg1, _leg2, _firstDist;
         double[][] _h;   // v1.10: lankstinių 1–3 atstumai {viršus, apačia} arba null
+        double[][] _b;   // v1.13: lankstinių 1–3 atstumai nuo šono {1-oji juosta, 2-oji} arba null
         BarSpec _s;
         Part _father;
         int _nGroups, _nFailed, _nClipped;
@@ -148,6 +154,7 @@ namespace MonolitoArmavimas
             _leg2    = IsDefaultValue(_data.Leg2) ? 480 : _data.Leg2;
             _firstDist = IsDefaultValue(_data.FirstDist) || _data.FirstDist <= 0 ? -1 : _data.FirstDist;
             _h = new[] { ParseH(Str(_data.H1, "")), ParseH(Str(_data.H2, "")), ParseH(Str(_data.H3, "")) };
+            _b = new[] { ParseH(Str(_data.B1, "")), ParseH(Str(_data.B2, "")), ParseH(Str(_data.B3, "")) };
             _s = new BarSpec();
             _s.Grade  = Str(_data.KGrade, "B500B");
             _s.Size   = Str(_data.KSize, "12");
@@ -259,6 +266,21 @@ namespace MonolitoArmavimas
                     return Fail("Lankstinys " + (k + 1) + " netelpa: viršuje " + ht.ToString("0") + ", apačioje " + hb.ToString("0") +
                                 " mm, o bendras juostų aukštis " + (zTop - zBot).ToString("0") + " mm. Sumažinkite h" + (k + 1) + " arba a₀.");
             }
+            // v1.13: b₁…b₃ – atstumai nuo šono iki strypo paviršiaus; 1-asis skaičius – 1-oji (T – ištisinė) juosta, 2-asis – kita
+            Strip sb1 = (endA != 0 && endB != 0) || endA == 0 ? A : B, sb2 = sb1 == A ? B : A;
+            for (int k = 0; k <= maxLevel; k++)
+            {
+                if (_b[k] == null) continue;
+                for (int j = 0; j < 2; j++)
+                {
+                    double bv = _b[k][j], w = 2 * (j == 0 ? sb1 : sb2).HalfW;
+                    if (bv < _cover - 0.5)
+                        return Fail("b" + (k + 1) + " mažesnis už apsauginį sluoksnį c = " + _cover.ToString("0") + " mm.");
+                    if (bv + _s.D > w - _cover + 0.5)
+                        return Fail("Lankstinys " + (k + 1) + " netelpa: b" + (k + 1) + " = " + bv.ToString("0") + " mm, o juostos plotis " +
+                                    w.ToString("0") + " mm (su c ir Ø – iki " + (w - _cover - _s.D).ToString("0") + " mm).");
+                }
+            }
 
             int nBars;
             string kind;
@@ -308,6 +330,14 @@ namespace MonolitoArmavimas
             if (h != null) return top ? h[0] : h[1];
             double a0 = _firstDist > 0 ? _firstDist : _cover + 2 * _s.D;   // v1.9: a₀ iš dialogo
             return a0 + k * _s.D;
+        }
+
+        // v1.13: atstumas nuo šono iki strypo ašies lankstiniui k (0–2) juostoje j (0 – 1-oji / ištisinė, 1 – kita);
+        // b_k iš dialogo (iki strypo paviršiaus) + Ø/2, tuščia – dflt (kaip iki v1.13)
+        double Side(int k, int j, double dflt)
+        {
+            double[] b = _b[k];
+            return b == null ? dflt : b[j] + _s.D / 2.0;
         }
 
         // „40 50“ → viršus 40, apačia 50; „50“ → abu 50; tuščia / klaidinga → null
@@ -362,15 +392,15 @@ namespace MonolitoArmavimas
             double nBx = -aby, nBy = abx;
             if (nBx * aax + nBy * aay > 0) { nBx = -nBx; nBy = -nBy; }   // nB – B išorė
 
-            Line2 aOut = FaceLine(A, ix, iy, nAx, nAy, off), aIn = FaceLine(A, ix, iy, -nAx, -nAy, off);
-            Line2 bOut = FaceLine(B, ix, iy, nBx, nBy, off), bIn = FaceLine(B, ix, iy, -nBx, -nBy, off);
+            Line2 aOut = FaceLine(A, ix, iy, nAx, nAy, Side(0, 0, off)), aIn = FaceLine(A, ix, iy, -nAx, -nAy, Side(_variant == 0 ? 2 : 1, 0, off));
+            Line2 bOut = FaceLine(B, ix, iy, nBx, nBy, Side(_variant == 0 ? 0 : 1, 1, off)), bIn = FaceLine(B, ix, iy, -nBx, -nBy, Side(_variant == 0 ? 1 : 0, 1, off));
 
             int n = 0;
             if (_variant == 0)
             {
                 // A: išorė–išorė – prie pat išorės; 2 ir 3 strypų išorinės kojelės – šalia jo, per Ø į vidų (v1.4: anksčiau sutapo)
                 n += LBar(A, aOut, aax, aay, _leg1, B, bOut, abx, aby, _leg2, LevelZ(zTop, zBot, 0, true), LevelZ(zTop, zBot, 0, false), KaInfo.T_OO);
-                Line2 aOut2 = FaceLine(A, ix, iy, nAx, nAy, off + _s.D), bOut2 = FaceLine(B, ix, iy, nBx, nBy, off + _s.D);
+                Line2 aOut2 = FaceLine(A, ix, iy, nAx, nAy, Side(1, 0, off + _s.D)), bOut2 = FaceLine(B, ix, iy, nBx, nBy, Side(2, 1, off + _s.D));
                 n += LBar(A, aOut2, aax, aay, _leg1, B, bIn, abx, aby, _leg2, LevelZ(zTop, zBot, 1, true), LevelZ(zTop, zBot, 1, false), KaInfo.T_OI);
                 n += LBar(A, aIn, aax, aay, _leg1, B, bOut2, abx, aby, _leg2, LevelZ(zTop, zBot, 2, true), LevelZ(zTop, zBot, 2, false), KaInfo.T_IO);
             }
@@ -392,7 +422,7 @@ namespace MonolitoArmavimas
             // Tolimesnis ištisinės juostos šonas – nukreiptas nuo besibaigiančios juostos
             double nTx = -T.Dy, nTy = T.Dx;
             if (nTx * aex + nTy * aey > 0) { nTx = -nTx; nTy = -nTy; }
-            Line2 tFar = FaceLine(T, ix, iy, nTx, nTy, off);
+            Line2 tFar0 = FaceLine(T, ix, iy, nTx, nTy, Side(0, 0, off)), tFar1 = FaceLine(T, ix, iy, nTx, nTy, Side(1, 0, off));
 
             int n = 0;
             // Du besibaigiančios juostos šonai; kiekvieno lankstinio kojelė ištisinėje juostoje – į to šono pusę
@@ -400,11 +430,12 @@ namespace MonolitoArmavimas
             for (int side = -1; side <= 1; side += 2)
             {
                 double sx = nEx * side, sy = nEy * side;
-                Line2 eFace = FaceLine(E, ix, iy, sx, sy, off);
+                int lv = side < 0 ? 0 : 1;   // v1.11: antrasis lankstinys – kitame lygyje (h₂), kad nesikirstų su pirmuoju
+                Line2 eFace = FaceLine(E, ix, iy, sx, sy, Side(lv, 1, off));   // v1.13: b – nuo šono
                 double dirx = T.Dx, diry = T.Dy;
                 if (dirx * sx + diry * sy < 0) { dirx = -dirx; diry = -diry; }
-                int lv = side < 0 ? 0 : 1;   // v1.11: antrasis lankstinys – kitame lygyje (h₂), kad nesikirstų su pirmuoju
-                n += LBar(T, tFar, dirx, diry, _leg1, E, eFace, aex, aey, _leg2, LevelZ(zTop, zBot, lv, true), LevelZ(zTop, zBot, lv, false), KaInfo.T_T);
+
+                n += LBar(T, lv == 0 ? tFar0 : tFar1, dirx, diry, _leg1, E, eFace, aex, aey, _leg2, LevelZ(zTop, zBot, lv, true), LevelZ(zTop, zBot, lv, false), KaInfo.T_T);
             }
             return n;
         }

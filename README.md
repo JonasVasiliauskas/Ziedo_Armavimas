@@ -5,11 +5,13 @@ Viename `Monolito_Armavimas.dll`:
 | Komponentas | Versija | Įvestis | Žymė | Raidės |
 |---|---|---|---|---|
 | `Uzpildymo_Betono_Armavimas` | v1.18 | 1 juosta | `STRUCTUS_UB_ARMAV` | UA |
-| `Monolitiniu_Ruozu_Kampu_Armavimas` | v1.12 | 2 juostos | `STRUCTUS_MR_KAMPAI` | KA |
+| `Monolitiniu_Ruozu_Kampu_Armavimas` | v1.13 | 2 juostos | `STRUCTUS_MR_KAMPAI` | KA |
 
 **Abu patikrinti Tekloje per Open API** (žr. `CLAUDE.md`, 3 ir 9 skyriai).
 
 ## Pakeitimai
+
+KA v1.13 (2026-12-03): laukai b₁, b₂, b₃ – kiekvieno lankstinio atstumai nuo juostos šono iki strypo paviršiaus „1-oje 2-oje juostoje“ (tuščia – c + Ø_a, kaip anksčiau).
 
 UA v1.18 (2026-12-03): kopėtėlių strypelių galai – lygiai c nuo juostos apačios ir viršaus (anksčiau c + Ø/2).
 

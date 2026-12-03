@@ -2,6 +2,7 @@
 //  Monolitinių ruožų kampų armavimas – komponento dialogas, STRUCTUS stilius
 //  VERSIJA – žr. KaInfo.VERSIJA (Info.cs)
 //
+//  v1.13 (2026-12-03): laukai b₁, b₂, b₃ (B1–B3) – atstumai nuo šono „1-oje 2-oje juostoje“.
 //  v1.12 (2026-12-03): pradinis numeris (StructusForma v1.10).
 //  v1.11 (2026-12-03): T mazge antrasis lankstinys – h₂; pavadinimą galima palikti tuščią (numatytasis tuščias).
 //  v1.10 (2026-12-03): laukai h₁, h₂, h₃ (H1–H3) – kiekvieno lankstinio „viršus apačia“.
@@ -47,6 +48,9 @@ namespace MonolitoArmavimas
             AddRow("h₁ – 1-asis lankstinys: viršus apačia, mm", "H1", "String");
             AddRow("h₂ – 2-asis lankstinys: viršus apačia, mm", "H2", "String");
             AddRow("h₃ – 3-iasis lankstinys: viršus apačia, mm", "H3", "String");
+            AddRow("b₁ – 1-asis: nuo šono 1-oje 2-oje juostoje, mm", "B1", "String");   // v1.13
+            AddRow("b₂ – 2-asis: nuo šono 1-oje 2-oje juostoje, mm", "B2", "String");
+            AddRow("b₃ – 3-iasis: nuo šono 1-oje 2-oje juostoje, mm", "B3", "String");
             FinishBox(off, b2,
                 "Šonuose: atitraukimas nuo paviršių = c + Ø_a; strypo ašis – dar + Ø/2. " +
                 "Viršuje ir apačioje strypai skirtinguose lygiuose (nesikerta): 1-asis – a₀ nuo paviršiaus iki strypo paviršiaus " +
@@ -54,6 +58,8 @@ namespace MonolitoArmavimas
                 "kiekvienas kitas – dar Ø (Ø – faktinis iš katalogo). " +
                 "h₁…h₃ – kiekvieno lankstinio atstumai iki strypo paviršiaus „viršus apačia“ (pvz. 40 50; vienas skaičius – abu; " +
                 "tuščia – pagal a₀). A: h₁ išorė–išorė, h₂ išorė–vidus, h₃ vidus–išorė; B: h₁ išorė–vidus, h₂ vidus–išorė; T: h₁ ir h₂ (antrasis lankstinys – kitame lygyje). " +
+                "b₁…b₃ – tų pačių lankstinių atstumai nuo juostos šono iki strypo paviršiaus „1-oje 2-oje juostoje“ " +
+                "(T: ištisinėje, besibaigiančioje; vienas skaičius – abu; tuščia – c + Ø_a, A 2-ojo ir 3-iojo išorinė kojelė – dar + Ø). " +
                 "Tikrinama tik, ar telpa juostoje – ar lankstiniai nesikerta tarpusavyje, žiūrėkite patys. " +
                 "Kojelės matuojamos nuo lenkimo išorės. Juostų kampas gali būti ne 90°, aukščiai gali skirtis " +
                 "(imama abiem bendra aukščio dalis).");

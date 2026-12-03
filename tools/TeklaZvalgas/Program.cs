@@ -443,7 +443,7 @@ class P
                 double d = double.MinValue; c.GetAttribute(a, ref d);
                 Console.WriteLine($"  {a} = {(d == double.MinValue ? "(nėra)" : d.ToString())}");
             }
-            foreach (var a in new[] { "CDist", "CSize", "KLSize", "KRSize", "SlabPrefix", "H1", "H2", "H3" })
+            foreach (var a in new[] { "CDist", "CSize", "KLSize", "KRSize", "SlabPrefix", "H1", "H2", "H3", "B1", "B2", "B3" })
             {
                 string s = "(nėra)"; c.GetAttribute(a, ref s);
                 Console.WriteLine($"  {a} = {s}");
