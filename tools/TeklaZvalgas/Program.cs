@@ -438,10 +438,15 @@ class P
                 int i = int.MinValue; c.GetAttribute(a, ref i);
                 Console.WriteLine($"  {a} = {(i == int.MinValue ? "(nėra)" : i.ToString())}");
             }
-            foreach (var a in new[] { "Cover", "OMinWidth", "HookAngle", "HookFactor", "OSpacing" })
+            foreach (var a in new[] { "Cover", "OMinWidth", "HookAngle", "HookFactor", "OSpacing", "KGap", "KDist", "KRSpacing", "EDist", "FirstDist", "OffDiam" })
             {
                 double d = double.MinValue; c.GetAttribute(a, ref d);
                 Console.WriteLine($"  {a} = {(d == double.MinValue ? "(nėra)" : d.ToString())}");
+            }
+            foreach (var a in new[] { "CDist", "CSize", "KLSize", "KRSize", "SlabPrefix", "H1", "H2", "H3" })
+            {
+                string s = "(nėra)"; c.GetAttribute(a, ref s);
+                Console.WriteLine($"  {a} = {s}");
             }
             var ch = c.GetChildren();
             while (ch.MoveNext())
