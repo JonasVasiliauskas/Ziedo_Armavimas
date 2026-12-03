@@ -1,6 +1,7 @@
 ﻿// =====================================================================
 //  STRUCTUS komponentų dialogų bazė (Windows Forms) – bendra abiem Monolito_Armavimas komponentams
 //
+//  v1.11 (2026-12-03): kiekvienas laukas su Teklos filtro varnele (kairėje) – Modify keičia tik pažymėtus; ☑ / ☐ – visas.
 //  v1.10 (2026-12-03): kiekvienam strypų tipui – „Pradinis numeris“ (<p>Start, numatytoji 1).
 //  v1.9 (2026-12-01): „Plieno markė“ → „Armatūros klasė“, „Klasė“ → „Teklos klasė“ (numatytoji – parametras);
 //                    ActiveWhen – nenaudojamos armatūros laukai pilki ir neredaguojami (ReadOnly), reikšmės lieka.
@@ -60,6 +61,35 @@ namespace MonolitoArmavimas
                           b48, b49, b50, b51, b52, b53, b54, b55, b56, b57, b58, b59, b60, b61, b62, b63,
                           b64, b65, b66, b67, b68, b69, b70, b71, b72, b73, b74, b75, b76, b77, b78, b79;
         private int boundCount;
+
+        // v1.11: filtro varnelės (Teklos „IsFilter“) – Modify keičia tik pažymėtus laukus; ☑ / ☐ jas perjungia.
+        // Kaip ir susieti laukai – turi būti klasės laukuose (ScanTaggedControls kitaip nemato).
+        protected Control f00, f01, f02, f03, f04, f05, f06, f07, f08, f09, f10, f11, f12, f13, f14, f15,
+                          f16, f17, f18, f19, f20, f21, f22, f23, f24, f25, f26, f27, f28, f29, f30, f31,
+                          f32, f33, f34, f35, f36, f37, f38, f39, f40, f41, f42, f43, f44, f45, f46, f47,
+                          f48, f49, f50, f51, f52, f53, f54, f55, f56, f57, f58, f59, f60, f61, f62, f63,
+                          f64, f65, f66, f67, f68, f69, f70, f71, f72, f73, f74, f75, f76, f77, f78, f79;
+        private int filterCount;
+
+        private void AddFilter(string attribute)
+        {
+            CheckBox cb = new CheckBox();
+            cb.Checked = true;
+            cb.AutoSize = true;
+            cb.Text = "";
+            cb.Anchor = AnchorStyles.Left;
+            cb.Margin = new Padding(0, 4, 2, 4);
+            structuresExtender.SetAttributeName(cb, attribute);
+            structuresExtender.SetAttributeTypeName(cb, null);
+            structuresExtender.SetBindPropertyName(cb, null);
+            structuresExtender.SetIsFilter(cb, true);
+            grid.Controls.Add(cb, 0, grid.RowCount - 1);
+            System.Reflection.FieldInfo f = typeof(StructusForma).GetField("f" + filterCount.ToString("00"),
+                System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+            if (f == null) throw new InvalidOperationException("StructusForma: per daug filtro varnelių (> 80)");
+            f.SetValue(this, cb);
+            filterCount++;
+        }
 
         private void Keep(string attribute, Control c)
         {
@@ -365,7 +395,8 @@ namespace MonolitoArmavimas
             grid.Dock = DockStyle.Fill;
             grid.AutoSize = true;
             grid.AutoSizeMode = AutoSizeMode.GrowAndShrink;
-            grid.ColumnCount = 3;
+            grid.ColumnCount = 4;
+            grid.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));        // v1.11: filtro varnelė (Modify)
             grid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));   // etiketė
             grid.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 120F));  // laukas
             grid.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));        // „Select“
@@ -380,7 +411,7 @@ namespace MonolitoArmavimas
         {
             foreach (KeyValuePairCat pc in pendingCats)
             {
-                grid.Controls.Add(pc.Cat, 2, pc.Row);
+                grid.Controls.Add(pc.Cat, 3, pc.Row);
                 grid.SetRowSpan(pc.Cat, 2);
             }
             pendingCats.Clear();
@@ -473,7 +504,7 @@ namespace MonolitoArmavimas
             l.AutoSize = true;
             l.Anchor = AnchorStyles.Left;
             l.Margin = new Padding(2, 4, 6, 4);
-            grid.Controls.Add(l, 0, row);
+            grid.Controls.Add(l, 1, row);
         }
 
         // Etiketė + teksto laukas, susietas su komponento atributu
@@ -488,7 +519,8 @@ namespace MonolitoArmavimas
             structuresExtender.SetAttributeName(t, attribute);
             structuresExtender.SetAttributeTypeName(t, type);
             structuresExtender.SetBindPropertyName(t, "Text");
-            grid.Controls.Add(t, 1, grid.RowCount - 1);
+            grid.Controls.Add(t, 2, grid.RowCount - 1);
+            AddFilter(attribute);
             Keep(attribute, t);
             rowLabels[attribute] = lastLabel;
             return t;
@@ -507,7 +539,8 @@ namespace MonolitoArmavimas
             structuresExtender.SetAttributeName(c, attribute);
             structuresExtender.SetAttributeTypeName(c, "Integer");
             structuresExtender.SetBindPropertyName(c, "SelectedIndex");
-            grid.Controls.Add(c, 1, grid.RowCount - 1);
+            grid.Controls.Add(c, 2, grid.RowCount - 1);
+            AddFilter(attribute);
             Keep(attribute, c);
             rowLabels[attribute] = lastLabel;
             return c;

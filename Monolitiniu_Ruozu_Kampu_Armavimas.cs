@@ -1,8 +1,10 @@
 ﻿// =====================================================================
 //  Monolitinių ruožų kampų armavimas – Tekla Structures 2026 komponentas
 //
-//  VERSIJA v1.13 (2026-12-03)
+//  VERSIJA v1.14 (2026-12-03)
+//
 //  Versijų istorija:
+//  v1.14 (2026-12-03) Dialogas: prie kiekvieno lauko Teklos filtro varnelė – Modify keičia tik pažymėtus laukus (StructusForma v1.11).
 //  v1.13 (2026-12-03) Laukai b₁, b₂, b₃ – kiekvieno lankstinio atstumai nuo šono iki strypo paviršiaus „1-oje 2-oje juostoje“
 //                    (T – ištisinėje, besibaigiančioje; vienas skaičius – abu; tuščia – kaip anksčiau c + Ø_a). Tikrinama ≥ c ir telpa.
 //  v1.12 (2026-12-03) Lankstinių pradinis numeris (KStart; tuščia – 1).

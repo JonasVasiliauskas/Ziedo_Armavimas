@@ -4,12 +4,16 @@ Viename `Monolito_Armavimas.dll`:
 
 | Komponentas | Versija | Įvestis | Žymė | Raidės |
 |---|---|---|---|---|
-| `Uzpildymo_Betono_Armavimas` | v1.22 | 1 juosta | `STRUCTUS_UB_ARMAV` | UA |
-| `Monolitiniu_Ruozu_Kampu_Armavimas` | v1.13 | 2 juostos | `STRUCTUS_MR_KAMPAI` | KA |
+| `Uzpildymo_Betono_Armavimas` | v1.24 | 1 juosta | `STRUCTUS_UB_ARMAV` | UA |
+| `Monolitiniu_Ruozu_Kampu_Armavimas` | v1.14 | 2 juostos | `STRUCTUS_MR_KAMPAI` | KA |
 
 **Abu patikrinti Tekloje per Open API** (žr. `CLAUDE.md`, 3 ir 9 skyriai).
 
 ## Pakeitimai
+
+UA v1.24 (2026-12-03): apkabų ir kopėtėlių strypelių žingsnis – „Tiksliai s, likutis galuose“ (vidiniai tarpai lygiai s, likutis per pusę pirmame ir paskutiniame); numatytasis – tolygiai ≤ s.
+
+UA v1.23, KA v1.14 (2026-12-03): prie kiekvieno dialogo lauko varnelė – Modify keičia tik pažymėtus laukus, ☑ / ☐ – visas.
 
 UA v1.22 (2026-12-03): anga praleidžia C tik kai kerta siūlę ir įlenda ≥ 50 mm į abi plokštes (plokštės galo iškirpimai C nebetrukdo).
 

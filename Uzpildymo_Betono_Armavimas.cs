@@ -1,8 +1,11 @@
 ﻿// =====================================================================
 //  Užpildymo betono armavimas – Tekla Structures 2026 komponentas
 //
-//  VERSIJA v1.22 (2026-12-03)
+//  VERSIJA v1.24 (2026-12-03)
+//
 //  Versijų istorija:
+//  v1.24 (2026-12-03) Apkabų ir kopėtėlių strypelių žingsnis – pasirinkimas „Tiksliai s, likutis pirmame ir paskutiniame tarpe“ (OStep, KRStep; kaip Teklos flexible first and last), numatytasis – tolygiai ≤ s kaip anksčiau.
+//  v1.23 (2026-12-03) Dialogas: prie kiekvieno lauko Teklos filtro varnelė – Modify keičia tik pažymėtus laukus (StructusForma v1.11).
 //  v1.22 (2026-12-03) Anga praleidžia C siūlėje tik kai iškirpimas kerta siūlę ir įlenda ≥ 50 mm į abi gretimas plokštes; v1.21 praleisdavo ir dėl
 //                    plokštės galo iškirpimų iki krašto (tikrajame modelyje dingo visi C siūlėse).
 //  v1.21 (2026-12-03) C nededami siūlėse, kurias kerta plokštės anga (BooleanPart: slab cut, part / polygon cut; line cut ir fitting – ne):
@@ -105,6 +108,7 @@ namespace MonolitoArmavimas
         [StructuresField("OSPrefix")]   public string OSPrefix;
         [StructuresField("OSStart")]    public int    OSStart;    // v1.14: numeravimo pradžia; tuščia – 1
         [StructuresField("OSpacing")]   public double OSpacing;
+        [StructuresField("OStep")]      public int    OStep;     // v1.24: 0 – tolygiai ≤ s_A, 1 – tiksliai s_A (likutis pirmame ir paskutiniame)
         [StructuresField("HookAngle")]  public double HookAngle;
         [StructuresField("HookFactor")] public double HookFactor;
 
@@ -123,6 +127,7 @@ namespace MonolitoArmavimas
         [StructuresField("KRPrefix")]   public string KRPrefix;
         [StructuresField("KRStart")]    public int    KRStart;    // v1.14: numeravimo pradžia; tuščia – 1
         [StructuresField("KRSpacing")]  public double KRSpacing;
+        [StructuresField("KRStep")]     public int    KRStep;    // v1.24: 0 – tolygiai ≤ s_S, 1 – tiksliai s_S (likutis pirmame ir paskutiniame)
         [StructuresField("KGap")]       public double KGap;
         [StructuresField("KDist")]      public double KDist;     // v1.11: kopėtėlių išilginiai nuo paviršiaus iki strypo paviršiaus; tuščia – c + Ø_C + Ø_S
         [StructuresField("EDist")]      public double EDist;     // v1.11: pirmoji apkaba / strypelis nuo juostos galo; tuščia – 2·c
@@ -175,6 +180,7 @@ namespace MonolitoArmavimas
         string _slabPrefix;
         double _lTop, _lBot, _maxGap, _reach, _edgeDist;
         int _nEdgeC;   // v1.19: kraštinių C sudėta
+        bool _oExact, _krExact;   // v1.24: tikslus žingsnis (likutis abiejuose galuose)
         bool _cutC;        // v1.21: true – C dėti ir per angas
         int _nCutSkip;     // v1.21: C praleista dėl angų
         BarSpec _ol, _os, _kl, _kr, _c;
@@ -294,6 +300,8 @@ namespace MonolitoArmavimas
             _reach  = Dbl(_data.Reach, 300);
             _edgeDist = Dbl(_data.EdgeDist, -1);   // v1.19: < 0 – kraštinių C nededa
             _cutC = Int(_data.CutC, 0) != 0;       // v1.21
+            _oExact = Int(_data.OStep, 0) != 0;     // v1.24
+            _krExact = Int(_data.KRStep, 0) != 0;   // v1.24
         }
 
         BarSpec Spec(string grade, string size, int cls, string name, string prefix,
@@ -528,8 +536,9 @@ namespace MonolitoArmavimas
             return true;
         }
 
+        // v1.24: exact – vidiniai tarpai lygiai s, likutis per pusę pirmame ir paskutiniame (pvz. 140 250 … 250 140); sutampantys taškai (r≈0) šalinami žemiau
         // v1.10: apkabų vietos išilgai juostos – tolygiai ≤ s_A; sutampanti su C (|Δy| < (Ø_C + Ø_A)/2) paslenkama šalia C
-        List<double> StirrupYs(double ys, double ye, double dS, double spacing, out int shifted)
+        List<double> StirrupYs(double ys, double ye, double dS, double spacing, bool exact, out int shifted)
         {
             shifted = 0;
             List<double> list = new List<double>();
@@ -544,9 +553,22 @@ namespace MonolitoArmavimas
                 if (zones.Count > 0 && yc - half <= zones[zones.Count - 1][1]) zones[zones.Count - 1][1] = yc + half;
                 else zones.Add(new[] { yc - half, yc + half });
             }
-            for (int i = 0; i <= n; i++)
+            List<double> raw = new List<double>();
+            if (exact)
             {
-                double p = ys + i * step;
+                // v1.24: kaip Teklos „exact spacing value with flexible first and last space“
+                double s = Math.Max(spacing, 10.0), L = ye - ys;
+                int m = (int)Math.Floor(L / s + 1e-6);
+                double r = L - m * s;
+                raw.Add(ys);
+                for (int k = 0; k <= m; k++) raw.Add(ys + r / 2.0 + k * s);
+                raw.Add(ye);
+            }
+            else
+                for (int i = 0; i <= n; i++) raw.Add(ys + i * step);
+            foreach (double p0 in raw)
+            {
+                double p = p0;
                 foreach (double[] z in zones)
                 {
                     if (p <= z[0] || p >= z[1]) continue;
@@ -595,7 +617,7 @@ namespace MonolitoArmavimas
                 hook.Radius = _os.R;
             }
             int oShifted;
-            List<double> yst = StirrupYs(ys, ye, dS, _oSpacing, out oShifted);
+            List<double> yst = StirrupYs(ys, ye, dS, _oSpacing, _oExact, out oShifted);
             for (int i = 0; i < pts.Count; i++) pts[i] = new TPoint(pts[i].X, yst[0], pts[i].Z);
             RebarGroup st;
             if (yst.Count == 1)
@@ -670,7 +692,7 @@ namespace MonolitoArmavimas
             double ys = fo.Y0 + EShift() + dR / 2.0, ye = fo.Y1 - EShift() - dR / 2.0;   // v1.11: e_A nuo galo
             double ra = fo.ZB, rb = fo.ZT;   // v1.18: strypelio galas – lygiai c nuo paviršiaus (be Ø/2)
             int shifted;
-            List<double> yr = StirrupYs(ys, ye, dR, _krSpacing, out shifted);
+            List<double> yr = StirrupYs(ys, ye, dR, _krSpacing, _krExact, out shifted);
             for (int i = 0; i < xs.Length; i++)
             {
                 double xr = xs[i] + inward[i] * (dL / 2.0 + dR / 2.0);

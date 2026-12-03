@@ -10,6 +10,7 @@ namespace Tekla.Structures.Dialog
         public void SetAttributeName(Control c, string n) { }
         public void SetAttributeTypeName(Control c, string n) { }
         public void SetBindPropertyName(Control c, string n) { }
+        public void SetIsFilter(Control c, bool v) { }
     }
 
     public class PluginFormBase : Form

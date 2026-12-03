@@ -205,6 +205,16 @@ class P
             model.CommitChanges();
             return;
         }
+        if (_args.Length == 2 && _args[0] == "zymeti")
+        {
+            // zymeti <id> – pažymėti objektą Teklos lange (modelio nekeičia) ir priartinti
+            var mo = model.SelectModelObject(new Tekla.Structures.Identifier(int.Parse(_args[1])));
+            if (mo == null) { Console.WriteLine("Nerastas"); return; }
+            var al = new System.Collections.ArrayList { mo };
+            Console.WriteLine("Pažymėta: " + new Tekla.Structures.Model.UI.ModelObjectSelector().Select(al));
+            Tekla.Structures.ModelInternal.Operation.dotStartAction("ZoomToSelected", "");
+            return;
+        }
         if (_args.Length == 2 && _args[0] == "nekirpti")
         {
             // nekirpti <iškirpimo id> – pašalinti bandomąjį iškirpimą (tik BooleanPart, tik bandomajame modelyje)
