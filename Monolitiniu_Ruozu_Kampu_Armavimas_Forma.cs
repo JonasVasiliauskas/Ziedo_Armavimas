@@ -2,6 +2,7 @@
 //  Monolitinių ruožų kampų armavimas – komponento dialogas, STRUCTUS stilius
 //  VERSIJA – žr. KaInfo.VERSIJA (Info.cs)
 //
+//  v1.11 (2026-12-03): T mazge antrasis lankstinys – h₂; pavadinimą galima palikti tuščią (numatytasis tuščias).
 //  v1.10 (2026-12-03): laukai h₁, h₂, h₃ (H1–H3) – kiekvieno lankstinio „viršus apačia“.
 //  v1.9 (2026-12-03): laukas a₀ (FirstDist) – atstumas iki 1-ojo L strypo lygio (tuščia – c + 2·Ø).
 //  v1.8 (2026-12-02): numatytosios – kojelės 480 / 480, Teklos klasė 352, prefiksas tuščias; pastaba apie lygius.
@@ -31,6 +32,7 @@ namespace MonolitoArmavimas
                 "galas ir vidurys – T, abiejų vidurys – klaida.\n\n" +
                 "L kampas: A – išorė–išorė, išorė(1)–vidus(2), vidus(1)–išorė(2); B – be išorė–išorė.\n" +
                 "T mazgas: du lankstiniai prie besibaigiančios juostos šonų; ištisinėje juostoje – prie tolimesnio šono, " +
+                "skirtinguose lygiuose (h₁ ir h₂), " +
                 "į priešingas puses (variantas netaikomas).\n\n" +
                 "Kiekvienas lankstinys – du strypai: viršuje ir apačioje. „1-oji juosta“ – pirmoji parinkta.");
 
@@ -50,14 +52,14 @@ namespace MonolitoArmavimas
                 "(tuščia – c + 2·Ø; didinkite, jei kertasi su kito ruožo išilginiais), " +
                 "kiekvienas kitas – dar Ø (Ø – faktinis iš katalogo). " +
                 "h₁…h₃ – kiekvieno lankstinio atstumai iki strypo paviršiaus „viršus apačia“ (pvz. 40 50; vienas skaičius – abu; " +
-                "tuščia – pagal a₀). A: h₁ išorė–išorė, h₂ išorė–vidus, h₃ vidus–išorė; B: h₁ išorė–vidus, h₂ vidus–išorė; T: h₁. " +
+                "tuščia – pagal a₀). A: h₁ išorė–išorė, h₂ išorė–vidus, h₃ vidus–išorė; B: h₁ išorė–vidus, h₂ vidus–išorė; T: h₁ ir h₂ (antrasis lankstinys – kitame lygyje). " +
                 "Tikrinama tik, ar telpa juostoje – ar lankstiniai nesikerta tarpusavyje, žiūrėkite patys. " +
                 "Kojelės matuojamos nuo lenkimo išorės. Juostų kampas gali būti ne 90°, aukščiai gali skirtis " +
                 "(imama abiem bendra aukščio dalis).");
 
             TabPage bars = AddTab(tabs, "Strypai", Schemes.KaBars);
             GroupBox b3 = NewBox("Lankstiniai");
-            AddBarRows("K", "Ø", "12", "Kampo lankstinys", "", "352");
+            AddBarRows("K", "Ø", "12", "", "", "352");   // v1.11: pavadinimas – tuščias leidžiamas
             FinishBox(bars, b3,
                 "Lankstiniai priskiriami pirmajai (T mazge – ištisinei) juostai. Lenkimo spindulys – iš rebar katalogo.");
 

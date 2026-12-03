@@ -1,8 +1,10 @@
 ﻿// =====================================================================
 //  Monolitinių ruožų kampų armavimas – Tekla Structures 2026 komponentas
 //
-//  VERSIJA v1.10 (2026-12-03)
+//  VERSIJA v1.11 (2026-12-03)
 //  Versijų istorija:
+//  v1.11 (2026-12-03) T mazgas: antrasis lankstinys – 2-ajame lygyje (h₂, tuščia – a₀ + Ø), kad nesikirstų su pirmuoju (h₁).
+//                    Pavadinimas – numatytasis tuščias (galima palikti tuščią; anksčiau tuščias → „Kampo lankstinys“).
 //  v1.10 (2026-12-03) Laukai h₁, h₂, h₃ – kiekvieno lankstinio atstumai nuo paviršiaus iki strypo paviršiaus „viršus apačia“
 //                    (vienas skaičius – abu vienodi; tuščia – a₀ + (n−1)·Ø). Tikrinama tik, ar telpa juostoje (≥ c).
 //                    A: h₁ išorė–išorė, h₂ išorė–vidus, h₃ vidus–išorė; B: h₁ išorė–vidus, h₂ vidus–išorė; T: h₁.
@@ -148,7 +150,7 @@ namespace MonolitoArmavimas
             _s.Grade  = Str(_data.KGrade, "B500B");
             _s.Size   = Str(_data.KSize, "12");
             _s.Class  = IsDefaultValue(_data.KClass) ? 352 : _data.KClass;
-            _s.Name   = Str(_data.KName, "Kampo lankstinys");
+            _s.Name   = Str(_data.KName, "");   // v1.11: pavadinimą galima palikti tuščią
             _s.Prefix = Str(_data.KPrefix, "");
         }
 
@@ -243,7 +245,7 @@ namespace MonolitoArmavimas
             // v1.8: viršuje / apačioje – lygiais (LevelZ): 1-asis per c + 2·Ø iki strypo paviršiaus, kiti – kas Ø (faktinis)
             double zTop = Math.Min(A.ZTop, B.ZTop);         // paviršiai
             double zBot = Math.Max(A.ZBot, B.ZBot);
-            int maxLevel = (endA != 0 && endB != 0) ? (_variant == 0 ? 2 : 1) : 0;
+            int maxLevel = (endA != 0 && endB != 0) ? (_variant == 0 ? 2 : 1) : 1;   // v1.11: T – 2 lygiai
             // v1.10: kiekvienas lankstinys – savo aukščiai (h₁…h₃); tikrinama tik, ar telpa juostoje (lankstinių tarpusavio – ne)
             for (int k = 0; k <= maxLevel; k++)
             {
@@ -398,7 +400,8 @@ namespace MonolitoArmavimas
                 Line2 eFace = FaceLine(E, ix, iy, sx, sy, off);
                 double dirx = T.Dx, diry = T.Dy;
                 if (dirx * sx + diry * sy < 0) { dirx = -dirx; diry = -diry; }
-                n += LBar(T, tFar, dirx, diry, _leg1, E, eFace, aex, aey, _leg2, LevelZ(zTop, zBot, 0, true), LevelZ(zTop, zBot, 0, false), KaInfo.T_T);
+                int lv = side < 0 ? 0 : 1;   // v1.11: antrasis lankstinys – kitame lygyje (h₂), kad nesikirstų su pirmuoju
+                n += LBar(T, tFar, dirx, diry, _leg1, E, eFace, aex, aey, _leg2, LevelZ(zTop, zBot, lv, true), LevelZ(zTop, zBot, lv, false), KaInfo.T_T);
             }
             return n;
         }
