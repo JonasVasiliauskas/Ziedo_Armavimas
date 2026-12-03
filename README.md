@@ -4,12 +4,14 @@ Viename `Monolito_Armavimas.dll`:
 
 | Komponentas | Versija | Įvestis | Žymė | Raidės |
 |---|---|---|---|---|
-| `Uzpildymo_Betono_Armavimas` | v1.17 | 1 juosta | `STRUCTUS_UB_ARMAV` | UA |
+| `Uzpildymo_Betono_Armavimas` | v1.18 | 1 juosta | `STRUCTUS_UB_ARMAV` | UA |
 | `Monolitiniu_Ruozu_Kampu_Armavimas` | v1.12 | 2 juostos | `STRUCTUS_MR_KAMPAI` | KA |
 
 **Abu patikrinti Tekloje per Open API** (žr. `CLAUDE.md`, 3 ir 9 skyriai).
 
 ## Pakeitimai
+
+UA v1.18 (2026-12-03): kopėtėlių strypelių galai – lygiai c nuo juostos apačios ir viršaus (anksčiau c + Ø/2).
 
 UA v1.17 (2026-12-03): C kojelių atstumai – viename lauke c_C „viršus apačia“ (viršus nuo juostos viršaus, apačia nuo
 plokštės apačios iki strypo paviršiaus; vienas skaičius – abu; tuščia – c). Pakeičia v1.15 lauką c_v.
