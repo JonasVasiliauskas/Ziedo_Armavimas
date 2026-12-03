@@ -7,7 +7,7 @@ namespace MonolitoArmavimas
 {
     public static class UbInfo
     {
-        public const string VERSIJA = "v1.17 (2026-12-03)";
+        public const string VERSIJA = "v1.18 (2026-12-03)";
         public const string TITLE   = "Užpildymo betono armavimas";
         public const string PLUGIN  = "Uzpildymo_Betono_Armavimas";
         public const string TAG     = "STRUCTUS_UB_ARMAV";   // ≤ 21 simbolis

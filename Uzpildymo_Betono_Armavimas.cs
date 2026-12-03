@@ -1,8 +1,9 @@
 ﻿// =====================================================================
 //  Užpildymo betono armavimas – Tekla Structures 2026 komponentas
 //
-//  VERSIJA v1.17 (2026-12-03)
+//  VERSIJA v1.18 (2026-12-03)
 //  Versijų istorija:
+//  v1.18 (2026-12-03) Kopėtėlių strypeliai: galai lygiai c nuo juostos apačios / viršaus (anksčiau c + Ø/2).
 //  v1.17 (2026-12-03) C strypai: c_v (CTop) pakeistas lauku CDist „viršus apačia“ – viršutinė kojelė nuo juostos viršaus,
 //                    apatinė – nuo plokštės apačios iki strypo paviršiaus (vienas skaičius – abu; tuščia – c).
 //  v1.16 (2026-12-03) Su C: O apkaba ir kopėtėlių strypeliai apačioje – iki c nuo JUOSTOS apačios (anksčiau nuo HC plokštės
@@ -650,7 +651,7 @@ namespace MonolitoArmavimas
             // Strypeliai – vertikalūs; inward: +1 – vidinėje pusėje (1 kopėtėlė), −1 – išorėje, prie šono (v1.10, 2 kopėtėlės)
             // v1.11: strypeliai – iki apsauginio sluoksnio (kaip O apkaba), sutampantys su C – paslenkami šalia C
             double ys = fo.Y0 + EShift() + dR / 2.0, ye = fo.Y1 - EShift() - dR / 2.0;   // v1.11: e_A nuo galo
-            double ra = fo.ZB + dR / 2.0, rb = fo.ZT - dR / 2.0;
+            double ra = fo.ZB, rb = fo.ZT;   // v1.18: strypelio galas – lygiai c nuo paviršiaus (be Ø/2)
             int shifted;
             List<double> yr = StirrupYs(ys, ye, dR, _krSpacing, out shifted);
             for (int i = 0; i < xs.Length; i++)
