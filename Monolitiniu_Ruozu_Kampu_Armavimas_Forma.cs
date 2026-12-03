@@ -2,6 +2,7 @@
 //  Monolitinių ruožų kampų armavimas – komponento dialogas, STRUCTUS stilius
 //  VERSIJA – žr. KaInfo.VERSIJA (Info.cs)
 //
+//  v1.10 (2026-12-03): laukai h₁, h₂, h₃ (H1–H3) – kiekvieno lankstinio „viršus apačia“.
 //  v1.9 (2026-12-03): laukas a₀ (FirstDist) – atstumas iki 1-ojo L strypo lygio (tuščia – c + 2·Ø).
 //  v1.8 (2026-12-02): numatytosios – kojelės 480 / 480, Teklos klasė 352, prefiksas tuščias; pastaba apie lygius.
 //  v1.7 (2026-12-01): „Plieno markė“ → „Armatūros klasė“, „Klasė“ → „Teklos klasė“ (bendra StructusForma dalis).
@@ -40,11 +41,17 @@ namespace MonolitoArmavimas
             AddRow("a₁ – kojelė 1-oje juostoje, mm", "Leg1", "Distance", "480");
             AddRow("a₂ – kojelė 2-oje juostoje, mm", "Leg2", "Distance", "480");
             AddRow("a₀ – iki 1-ojo L strypo, mm (tuščia – c + 2·Ø)", "FirstDist", "Distance");
+            AddRow("h₁ – 1-asis lankstinys: viršus apačia, mm", "H1", "String");
+            AddRow("h₂ – 2-asis lankstinys: viršus apačia, mm", "H2", "String");
+            AddRow("h₃ – 3-iasis lankstinys: viršus apačia, mm", "H3", "String");
             FinishBox(off, b2,
                 "Šonuose: atitraukimas nuo paviršių = c + Ø_a; strypo ašis – dar + Ø/2. " +
                 "Viršuje ir apačioje strypai skirtinguose lygiuose (nesikerta): 1-asis – a₀ nuo paviršiaus iki strypo paviršiaus " +
                 "(tuščia – c + 2·Ø; didinkite, jei kertasi su kito ruožo išilginiais), " +
                 "kiekvienas kitas – dar Ø (Ø – faktinis iš katalogo). " +
+                "h₁…h₃ – kiekvieno lankstinio atstumai iki strypo paviršiaus „viršus apačia“ (pvz. 40 50; vienas skaičius – abu; " +
+                "tuščia – pagal a₀). A: h₁ išorė–išorė, h₂ išorė–vidus, h₃ vidus–išorė; B: h₁ išorė–vidus, h₂ vidus–išorė; T: h₁. " +
+                "Tikrinama tik, ar telpa juostoje – ar lankstiniai nesikerta tarpusavyje, žiūrėkite patys. " +
                 "Kojelės matuojamos nuo lenkimo išorės. Juostų kampas gali būti ne 90°, aukščiai gali skirtis " +
                 "(imama abiem bendra aukščio dalis).");
 

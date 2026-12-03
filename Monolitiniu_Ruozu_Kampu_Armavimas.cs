@@ -1,8 +1,11 @@
 ﻿// =====================================================================
 //  Monolitinių ruožų kampų armavimas – Tekla Structures 2026 komponentas
 //
-//  VERSIJA v1.9 (2026-12-03)
+//  VERSIJA v1.10 (2026-12-03)
 //  Versijų istorija:
+//  v1.10 (2026-12-03) Laukai h₁, h₂, h₃ – kiekvieno lankstinio atstumai nuo paviršiaus iki strypo paviršiaus „viršus apačia“
+//                    (vienas skaičius – abu vienodi; tuščia – a₀ + (n−1)·Ø). Tikrinama tik, ar telpa juostoje (≥ c).
+//                    A: h₁ išorė–išorė, h₂ išorė–vidus, h₃ vidus–išorė; B: h₁ išorė–vidus, h₂ vidus–išorė; T: h₁.
 //  v1.9 (2026-12-03) Naujas laukas a₀ (FirstDist): atstumas nuo paviršiaus iki 1-ojo lygio strypo paviršiaus viršuje ir apačioje
 //                    (kad nesikirstų su kito ruožo išilginiais); kiti lygiai – kas Ø. Tuščia – c + 2·Ø (kaip v1.8).
 //  v1.8 (2026-12-02) Strypai nebesikerta: viršuje / apačioje skirtingi lygiai – 1-asis per c + 2·Ø iki strypo paviršiaus,
@@ -59,6 +62,9 @@ namespace MonolitoArmavimas
         [StructuresField("KName")]     public string KName;
         [StructuresField("KPrefix")]   public string KPrefix;
         [StructuresField("FirstDist")] public double FirstDist; // v1.9: iki 1-ojo lygio strypo paviršiaus; tuščia – c + 2·Ø
+        [StructuresField("H1")]        public string H1;        // v1.10: 1-ojo lankstinio „viršus apačia“, mm; tuščia – a₀
+        [StructuresField("H2")]        public string H2;        // v1.10: 2-ojo; tuščia – a₀ + Ø
+        [StructuresField("H3")]        public string H3;        // v1.10: 3-iojo; tuščia – a₀ + 2·Ø
     }
 
     [Plugin(KaInfo.PLUGIN)]
@@ -72,6 +78,7 @@ namespace MonolitoArmavimas
 
         int _variant;
         double _cover, _offDiam, _leg1, _leg2, _firstDist;
+        double[][] _h;   // v1.10: lankstinių 1–3 atstumai {viršus, apačia} arba null
         BarSpec _s;
         Part _father;
         int _nGroups, _nFailed, _nClipped;
@@ -136,6 +143,7 @@ namespace MonolitoArmavimas
             _leg1    = IsDefaultValue(_data.Leg1) ? 480 : _data.Leg1;
             _leg2    = IsDefaultValue(_data.Leg2) ? 480 : _data.Leg2;
             _firstDist = IsDefaultValue(_data.FirstDist) || _data.FirstDist <= 0 ? -1 : _data.FirstDist;
+            _h = new[] { ParseH(Str(_data.H1, "")), ParseH(Str(_data.H2, "")), ParseH(Str(_data.H3, "")) };
             _s = new BarSpec();
             _s.Grade  = Str(_data.KGrade, "B500B");
             _s.Size   = Str(_data.KSize, "12");
@@ -236,10 +244,16 @@ namespace MonolitoArmavimas
             double zTop = Math.Min(A.ZTop, B.ZTop);         // paviršiai
             double zBot = Math.Max(A.ZBot, B.ZBot);
             int maxLevel = (endA != 0 && endB != 0) ? (_variant == 0 ? 2 : 1) : 0;
-            if (LevelZ(zTop, zBot, maxLevel, true) - LevelZ(zTop, zBot, maxLevel, false) < _s.D)
-                return Fail("Juostų aukščiai nepersidengia pakankamai – lankstiniai netelpa (" + (maxLevel + 1) +
-                            " lygiai viršuje ir apačioje nuo a₀ = " +
-                            (_firstDist > 0 ? _firstDist.ToString("0") : "c + 2·Ø") + " kas Ø). Sumažinkite a₀.");
+            // v1.10: kiekvienas lankstinys – savo aukščiai (h₁…h₃); tikrinama tik, ar telpa juostoje (lankstinių tarpusavio – ne)
+            for (int k = 0; k <= maxLevel; k++)
+            {
+                double ht = LevelDist(k, true), hb = LevelDist(k, false);
+                if (ht < _cover - 0.5 || hb < _cover - 0.5)
+                    return Fail("h" + (k + 1) + " mažesnis už apsauginį sluoksnį c = " + _cover.ToString("0") + " mm.");
+                if (LevelZ(zTop, zBot, k, true) - LevelZ(zTop, zBot, k, false) < _s.D)
+                    return Fail("Lankstinys " + (k + 1) + " netelpa: viršuje " + ht.ToString("0") + ", apačioje " + hb.ToString("0") +
+                                " mm, o bendras juostų aukštis " + (zTop - zBot).ToString("0") + " mm. Sumažinkite h" + (k + 1) + " arba a₀.");
+            }
 
             int nBars;
             string kind;
@@ -277,9 +291,32 @@ namespace MonolitoArmavimas
         // v1.8: strypo ašies aukštis lygyje k (0, 1, 2): nuo paviršiaus iki strypo paviršiaus c + 2·Ø + k·Ø (Ø – faktinis)
         double LevelZ(double zTopSurf, double zBotSurf, int k, bool top)
         {
-            double a0 = _firstDist > 0 ? _firstDist : _cover + 2 * _s.D;   // v1.9: a₀ iš dialogo
-            double d = a0 + k * _s.D + _s.D / 2.0;
+            double d = LevelDist(k, top) + _s.D / 2.0;
             return top ? zTopSurf - d : zBotSurf + d;
+        }
+
+        // v1.10: lankstinio k (0, 1, 2) atstumas nuo paviršiaus iki strypo paviršiaus – h_k iš dialogo („viršus apačia“),
+        // tuščia – a₀ + k·Ø (v1.9)
+        double LevelDist(int k, bool top)
+        {
+            double[] h = _h[k];
+            if (h != null) return top ? h[0] : h[1];
+            double a0 = _firstDist > 0 ? _firstDist : _cover + 2 * _s.D;   // v1.9: a₀ iš dialogo
+            return a0 + k * _s.D;
+        }
+
+        // „40 50“ → viršus 40, apačia 50; „50“ → abu 50; tuščia / klaidinga → null
+        static double[] ParseH(string v)
+        {
+            if (string.IsNullOrEmpty(v)) return null;
+            string[] p = v.Replace(',', '.').Split(new[] { ' ', ';', '/', '\t' }, StringSplitOptions.RemoveEmptyEntries);
+            if (p.Length == 0) return null;
+            double a, b;
+            System.Globalization.CultureInfo ci = System.Globalization.CultureInfo.InvariantCulture;
+            if (!double.TryParse(p[0], System.Globalization.NumberStyles.Float, ci, out a)) return null;
+            if (p.Length < 2 || !double.TryParse(p[1], System.Globalization.NumberStyles.Float, ci, out b)) b = a;
+            if (a <= 0 || b <= 0) return null;
+            return new[] { a, b };
         }
 
         // Kur susikirtimas juostos atžvilgiu: -1 – prie pradžios, +1 – prie galo, 0 – viduryje, -2 – už ribų

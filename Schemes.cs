@@ -331,9 +331,9 @@ namespace MonolitoArmavimas
                 Dot(g, L + 30 + k * 34, T + c + k * d, Bar, 5);
                 Dot(g, L + 30 + k * 34, B - c - k * d, Bar, 5);
             }
-            Leader(g, L + 30, T + c, 300, 64, "1-asis lygis", Orange);
-            Leader(g, L + 98, T + c + 2 * d, 300, 92, "kiti – kas Ø", Orange);
-            Leader(g, L + 30, B - c, 300, 204, "apačioje – simetriškai", Orange);
+            Leader(g, L + 30, T + c, 300, 64, "h₁ (1-asis)", Orange);
+            Leader(g, L + 98, T + c + 2 * d, 300, 92, "h₂, h₃ (tuščia – kas Ø)", Orange);
+            Leader(g, L + 30, B - c, 300, 204, "apačioje – 2-as h skaičius", Orange);
             DimV(g, L - 14, T, T + c - 5, "a₀", Ink);   // v1.9: tuščia – c + 2·Ø
             Text(g, "a₀ – tuščia: c + 2·Ø. Bendra abiejų juostų aukščio dalis. Ø – faktinis.", 12, 232, Hint, 7.5f);
 

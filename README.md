@@ -5,11 +5,14 @@ Viename `Monolito_Armavimas.dll`:
 | Komponentas | Versija | Įvestis | Žymė | Raidės |
 |---|---|---|---|---|
 | `Uzpildymo_Betono_Armavimas` | v1.12 | 1 juosta | `STRUCTUS_UB_ARMAV` | UA |
-| `Monolitiniu_Ruozu_Kampu_Armavimas` | v1.9 | 2 juostos | `STRUCTUS_MR_KAMPAI` | KA |
+| `Monolitiniu_Ruozu_Kampu_Armavimas` | v1.10 | 2 juostos | `STRUCTUS_MR_KAMPAI` | KA |
 
 **Abu patikrinti Tekloje per Open API** (žr. `CLAUDE.md`, 3 ir 9 skyriai).
 
 ## Pakeitimai
+
+KA v1.10 (2026-12-03): laukai h₁, h₂, h₃ – kiekvieno L lankstinio aukštis „viršus apačia“ (mm iki strypo paviršiaus,
+vienas skaičius – abu; tuščia – a₀ + (n−1)·Ø). Tikrinama tik, ar telpa juostoje.
 
 UA v1.12 (2026-12-03): 2 kopėtėlės su C – patrauktos prie šono: išilginis iškart už C nugarėlės (ne į C lenkimą),
 strypelis jį liečia iš išorės (≈ 34 mm nuo šono vietoj 39); 140 mm juostoje su C dabar telpa 2 kopėtėlės.
