@@ -2,6 +2,7 @@
 //  Užpildymo betono armavimas – komponento dialogas, STRUCTUS stilius
 //  VERSIJA – žr. UbInfo.VERSIJA (Info.cs)
 //
+//  v1.12 (2026-12-03): 2 kopėtėlės su C – arčiau šono (pastaba).
 //  v1.11 (2026-12-03): kopėtėlės – laukas a_K (KDist), strypeliai iki c; e_A (EDist) – 1-oji apkaba / strypelis nuo galo; pastabos.
 //  v1.10 (2026-12-03): pastabos – O apkaba C sluoksnyje, išilginiai po C, kopėtėlių strypeliai išorėje.
 //  v1.9 (2026-12-01): numatytosios pagal Emilijos karkasus (Teklos klasės 193 / 350 / 194 / 336, prefiksai tušti,
@@ -110,6 +111,7 @@ namespace MonolitoArmavimas
             AddRow("a_K – išilginiai nuo paviršiaus, mm (tuščia – c + Ø_C + Ø_S)", "KDist", "Distance");
             FinishBox(page, box1,
                 "Strypeliai – per visą aukštį iki apsauginio c (kaip O apkaba), sutampantys su C – paslenkami šalia C. " +
+                "2 kopėtėlės su C: išilginis iškart už C nugarėlės, strypelis jį liečia iš išorės (≈ c + Ø_C − Ø_S nuo šono). " +
                 "Išilginiai – strypelių viduje, a_K nuo juostos viršaus / plokštės apačios iki strypo paviršiaus. " +
                 "Didinkite a_K, jei kertasi su KA L lankstiniais.");
         }

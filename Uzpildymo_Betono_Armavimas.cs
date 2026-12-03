@@ -1,8 +1,10 @@
 ﻿// =====================================================================
 //  Užpildymo betono armavimas – Tekla Structures 2026 komponentas
 //
-//  VERSIJA v1.11 (2026-12-03)
+//  VERSIJA v1.12 (2026-12-03)
 //  Versijų istorija:
+//  v1.12 (2026-12-03) 2 kopėtėlės su C: patrauktos į išorę – išilginis iškart už C nugarėlės (ne į C lenkimą), strypelis jį liečia
+//                    iš išorės (C nugarėlės plokštumoje, ≈ c + Ø_C − Ø_S nuo šono; prie C – paslenkamas). Be C – kaip anksčiau (per c).
 //  v1.11 (2026-12-03) Kopėtėlės: strypeliai per visą aukštį iki apsauginio c (kaip O apkaba), sutampantys su C – paslenkami šalia C;
 //                    išilginiai įleisti – laukas a_K (KDist) nuo paviršiaus iki strypo paviršiaus, tuščia – c + Ø_C + Ø_S.
 //                    O apkaba su C: kampiniai išilginiai atitraukti nuo C lenkimo (liečia vidinį lanką, R_C iš katalogo).
@@ -434,8 +436,12 @@ namespace MonolitoArmavimas
             double kzu = fo.ZT + _cover - aK - _kl.D / 2.0, kzl = fo.ZB - _cover + aK + _kl.D / 2.0;
             if (kzu - kzl < _kl.D)
             { _err.Add("Kopėtėlės netelpa į juostos aukštį: a_K = " + Fmt(aK) + " mm per didelis."); return ""; }
-            // v1.10: 2 kopėtėlės prie šonų – strypeliai išorėje (prie šono / C nugarėlės), išilginiai jų viduje
-            double xl = fr.XL + _kr.D + _kl.D / 2.0, xr = fr.XR - _kr.D - _kl.D / 2.0;
+            // v1.12: 2 kopėtėlės prie šonų – išilginis iškart už C nugarėlės (ir ne į C lenkimą), strypelis jį liečia iš išorės
+            // (C nugarėlės plokštumoje, prie C – paslenkamas); be C – strypelis per c nuo šono
+            double tK = _kl.D / 2.0;
+            if (fr.ZT < fo.ZT - 0.1)
+                tK = Math.Max(tK, Math.Max(BendClear(fr.ZT - kzu, _kl.D), BendClear(kzl - fr.ZB, _kl.D)));
+            double xl = Math.Max(fo.XL + _kr.D + _kl.D / 2.0, fr.XL + tK), xr = Math.Min(fo.XR - _kr.D - _kl.D / 2.0, fr.XR - tK);
             double clear = (xr - _kl.D / 2.0) - (xl + _kl.D / 2.0);
             if (clear >= _kGap) return PlaceLadders(fr, fo, kzl, kzu, new double[] { xl, xr }, new double[] { -1, +1 });
 
@@ -575,6 +581,17 @@ namespace MonolitoArmavimas
                 n += LongLayerZ(fr, _ol, xr, zl + step, zu - step, _nSide);
             }
             return "O apkaba (" + yst.Count + (oShifted > 0 ? ", šalia C paslinkta " + oShifted : "") + "), išilginių " + n;
+        }
+
+        // v1.12: išilginio (Ø d) centro atstumas nuo C nugarėlės vidinio paviršiaus, kad nekirstų C lenkimo;
+        // h – centro atstumas nuo C kojelės vidinio paviršiaus (vertikaliai). Vidinis lankas: spindulys R_C.
+        double BendClear(double h, double d)
+        {
+            double R = _c.R, r = R - d / 2.0;
+            if (h >= R || r <= 0) return d / 2.0;
+            double dz = R - h;
+            if (dz >= r) return R + d / 2.0;
+            return Math.Max(d / 2.0, R - Math.Sqrt(r * r - dz * dz));
         }
 
         // v1.11: a_K – nuo paviršiaus iki kopėtėlių išilginio strypo paviršiaus; tuščia – c + Ø_C + Ø_S
