@@ -4,12 +4,14 @@ Viename `Monolito_Armavimas.dll`:
 
 | Komponentas | Versija | Įvestis | Žymė | Raidės |
 |---|---|---|---|---|
-| `Uzpildymo_Betono_Armavimas` | v1.19 | 1 juosta | `STRUCTUS_UB_ARMAV` | UA |
+| `Uzpildymo_Betono_Armavimas` | v1.20 | 1 juosta | `STRUCTUS_UB_ARMAV` | UA |
 | `Monolitiniu_Ruozu_Kampu_Armavimas` | v1.13 | 2 juostos | `STRUCTUS_MR_KAMPAI` | KA |
 
 **Abu patikrinti Tekloje per Open API** (žr. `CLAUDE.md`, 3 ir 9 skyriai).
 
 ## Pakeitimai
+
+UA v1.20 (2026-12-03): kraštinis C dedamas visada – ir už juostos ribų (gretimame ruože / užpildymo betone).
 
 UA v1.19 (2026-12-03): laukas e_kr – C lankstiniai ir prie kraštinių plokščių (kai šalia nėra kitos plokštės), už plokštės krašto; tuščia – nededa.
 

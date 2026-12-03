@@ -1,8 +1,9 @@
 ﻿// =====================================================================
 //  Užpildymo betono armavimas – Tekla Structures 2026 komponentas
 //
-//  VERSIJA v1.19 (2026-12-03)
+//  VERSIJA v1.20 (2026-12-03)
 //  Versijų istorija:
+//  v1.20 (2026-12-03) Kraštiniai C dedami visada – ir už juostos ribų (gretimame ruože / užpildymo betone); v1.19 tokius praleisdavo.
 //  v1.19 (2026-12-03) C prie kraštinių plokščių (EdgeDist e_kr): prie plokštės šono, šalia kurio per t_max nėra kitos plokštės,
 //                    C dedamas už krašto e_kr atstumu (iki strypo paviršiaus); tuščia – nededa (kaip anksčiau). Netilpę juostoje – praleidžiami.
 //  v1.18 (2026-12-03) Kopėtėlių strypeliai: galai lygiai c nuo juostos apačios / viršaus (anksčiau c + Ø/2).
@@ -167,7 +168,7 @@ namespace MonolitoArmavimas
         double _oSpacing, _hookAngle, _hookFactor, _krSpacing, _kGap, _kDist, _eDist, _cTop, _cBot;
         string _slabPrefix;
         double _lTop, _lBot, _maxGap, _reach, _edgeDist;
-        int _nEdgeC, _nEdgeSkip;   // v1.19: kraštinių C sudėta / netilpo
+        int _nEdgeC;   // v1.19: kraštinių C sudėta
         BarSpec _ol, _os, _kl, _kr, _c;
 
         readonly List<string> _warn = new List<string>();
@@ -416,7 +417,6 @@ namespace MonolitoArmavimas
             if (_useC) msg += ", C strypų " + cBars;
             if (cShifted > 0) msg += " (paslinkta per Ø dėl sutampančių siūlių: " + cShifted + ")";
             if (_nEdgeC > 0) msg += ", iš jų prie kraštinių plokščių " + _nEdgeC;
-            if (_nEdgeSkip > 0) msg += " (netilpo juostoje: " + _nEdgeSkip + ")";
             if (stripInfo.Length > 0) msg += ", " + stripInfo;
             if (_nFailed > 0) msg += ". Nepavyko sukurti grupių: " + _nFailed;
             Operation.DisplayPrompt(msg + ".");
@@ -837,7 +837,7 @@ namespace MonolitoArmavimas
 
             // v1.19: kraštinės plokštės – šonas, prie kurio per t_max nėra kitos plokštės; C – už krašto, e_kr iki strypo paviršiaus
             if (_edgeDist < 0) return;
-            double d = _c.D, yMin = F.Y0 + _cover + d / 2.0, yMax = F.Y1 - _cover - d / 2.0;
+            double d = _c.D;
             for (int i = 0; i < slabs.Count; i++)
             {
                 Box A = slabs[i];
@@ -854,7 +854,7 @@ namespace MonolitoArmavimas
                     double edge = e < 0 ? A.Y0 : A.Y1;
                     if (edge < F.Y0 - TOL || edge > F.Y1 + TOL) continue;   // plokštės kraštas už juostos – ne šios juostos kraštas
                     double y = edge + e * (_edgeDist + d / 2.0);
-                    if (y < yMin - 0.5 || y > yMax + 0.5) { _nEdgeSkip++; continue; }
+                    // v1.20: dedama visada – ir už juostos ribų (gretimame ruože / užpildymo betone), kaip prašė Emilija
                     Hit h = new Hit();
                     h.Sg = sg; h.Y = y; h.XEnd = sg > 0 ? A.X0 : A.X1; h.ZBot = A.Z0;
                     hits.Add(h);

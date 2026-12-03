@@ -2,6 +2,7 @@
 //  Užpildymo betono armavimas – komponento dialogas, STRUCTUS stilius
 //  VERSIJA – žr. UbInfo.VERSIJA (Info.cs)
 //
+//  v1.20 (2026-12-03): pastaba – kraštinis C dedamas ir už juostos ribų.
 //  v1.19 (2026-12-03): C – laukas e_kr (EdgeDist), C prie kraštinių plokščių.
 //  v1.17 (2026-12-03): C – laukas c_C „viršus apačia“ (CDist) vietoj c_v.
 //  v1.16 (2026-12-03): pastaba – apkaba / strypeliai iki juostos apačios.
@@ -137,7 +138,7 @@ namespace MonolitoArmavimas
                 "Plokštės randamos abiejose juostos pusėse. Kojelės – nuo lenkimo išorės. c_C – „viršus apačia“: viršutinė kojelė nuo juostos viršaus, " +
                 "apatinė – nuo plokštės apačios iki strypo paviršiaus (pvz. 40 30; vienas skaičius – abu); juostos armatūra – C viduje. " +
                 "Kiekvienos pusės C nugarėlė – priešingame juostos šone. " +
-                "e_kr – prie kraštinės plokštės (šalia nėra kitos per t_max) C dedamas už jos krašto: nuo krašto iki strypo paviršiaus; tuščia – nededa. " +
+                "e_kr – prie kraštinės plokštės (šalia nėra kitos per t_max) C dedamas už jos krašto: nuo krašto iki strypo paviršiaus (ir už juostos ribų – gretimame ruože); tuščia – nededa. " +
                 "Pasislinkus tik plokštėms – Modify.");
         }
 
