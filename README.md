@@ -4,12 +4,16 @@ Viename `Monolito_Armavimas.dll`:
 
 | Komponentas | Versija | Įvestis | Žymė | Raidės |
 |---|---|---|---|---|
-| `Uzpildymo_Betono_Armavimas` | v1.10 | 1 juosta | `STRUCTUS_UB_ARMAV` | UA |
+| `Uzpildymo_Betono_Armavimas` | v1.11 | 1 juosta | `STRUCTUS_UB_ARMAV` | UA |
 | `Monolitiniu_Ruozu_Kampu_Armavimas` | v1.9 | 2 juostos | `STRUCTUS_MR_KAMPAI` | KA |
 
 **Abu patikrinti Tekloje per Open API** (žr. `CLAUDE.md`, 3 ir 9 skyriai).
 
 ## Pakeitimai
+
+UA v1.11 (2026-12-03): kopėtėlių strypeliai – per visą aukštį iki apsauginio c (prie C – paslenkami), išilginiai įleisti
+per a_K (tuščia – c + Ø_C + Ø_S); O apkaba su C – kampiniai išilginiai atitraukti nuo C lenkimo; naujas laukas e_A –
+pirmoji / paskutinė apkaba ir strypelis nuo juostos galo (tuščia – 2·c).
 
 KA v1.9 (2026-12-03): naujas laukas a₀ – atstumas nuo paviršiaus iki 1-ojo L strypų lygio (viršuje ir apačioje), kad
 nesikirstų su kito ruožo išilginiais; kiti lygiai – kas Ø; tuščia – c + 2·Ø.

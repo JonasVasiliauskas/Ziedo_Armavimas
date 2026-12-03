@@ -2,6 +2,7 @@
 //  Užpildymo betono armavimas – komponento dialogas, STRUCTUS stilius
 //  VERSIJA – žr. UbInfo.VERSIJA (Info.cs)
 //
+//  v1.11 (2026-12-03): kopėtėlės – laukas a_K (KDist), strypeliai iki c; e_A (EDist) – 1-oji apkaba / strypelis nuo galo; pastabos.
 //  v1.10 (2026-12-03): pastabos – O apkaba C sluoksnyje, išilginiai po C, kopėtėlių strypeliai išorėje.
 //  v1.9 (2026-12-01): numatytosios pagal Emilijos karkasus (Teklos klasės 193 / 350 / 194 / 336, prefiksai tušti,
 //                    apkaba Ø6 @250, strypeliai @150, C kojelės 1700); nenaudojamos armatūros laukai pilki.
@@ -37,11 +38,11 @@ namespace MonolitoArmavimas
             Func<bool> strip = () => Choice("UseStrip") != 0;
             Func<bool> useO = () => strip() && Choice("Mode") != 2;
             Func<bool> useK = () => strip() && Choice("Mode") != 1;
-            ActiveWhen(strip, "Mode", "NoLap");
+            ActiveWhen(strip, "Mode", "NoLap", "EDist");
             ActiveWhen(() => strip() && Choice("Mode") == 0, "OMinWidth");
             ActiveWhen(useO, Bar("OL")); ActiveWhen(useO, "NTop", "NBot", "NSide");
             ActiveWhen(useO, Bar("OS")); ActiveWhen(useO, "OSpacing", "HookAngle", "HookFactor");
-            ActiveWhen(useK, Bar("KL")); ActiveWhen(useK, "KGap");
+            ActiveWhen(useK, Bar("KL")); ActiveWhen(useK, "KGap", "KDist");
             ActiveWhen(useK, Bar("KR")); ActiveWhen(useK, "KRSpacing");
             ActiveWhen(() => strip() && Choice("NoLap") == 0, "MaxBarLen", "LapFactor");
             ActiveWhen(() => Choice("UseC") != 0, Bar("C"));
@@ -62,11 +63,13 @@ namespace MonolitoArmavimas
             AddCombo("Juostos armavimo būdas", "Mode", new string[] { "Automatinis", "Tik O apkaba", "Tik kopėtėlės" });
             AddRow("c – apsauginis sluoksnis, mm", "Cover", "Distance", "25");
             AddRow("b_O – O apkaba nuo pločio, mm", "OMinWidth", "Distance", "150");
+            AddRow("e_A – 1-oji apkaba / strypelis nuo galo, mm (tuščia – 2·c)", "EDist", "Distance");
             FinishBox(page, box,
                 "Automatinis: juostos plotis b ≥ b_O ir apkaba telpa → O apkaba; kitaip 2 kopėtėlės prie šonų; " +
                 "netelpa – 1 kopėtėlė per vidurį; netelpa ir ji – klaida. b ≥ b_O, bet O netelpa – kopėtėlės ir pranešimas.\n\n" +
                 "Su C strypais: O apkaba – tame pačiame sluoksnyje kaip C (sutampanti su C – paslenkama šalia), išilginiai – po C kojelėmis, " +
-                "apačia – nuo plokštės apačios. Be C – per c nuo juostos paviršių.");
+                "apačia – nuo plokštės apačios. Be C – per c nuo juostos paviršių.\n" +
+                "e_A – nuo juostos galo iki pirmosios apkabos / strypelio paviršiaus (kad nesikirstų su KA L lankstiniais).");
         }
 
         private void BuildLongTab(TabPage page)
@@ -77,7 +80,7 @@ namespace MonolitoArmavimas
             AddRow("n_a – strypų apačioje (≥ 2)", "NBot", "Integer", "2");
             AddRow("n_š – kiekviename šone", "NSide", "Integer", "0");
             FinishBox(page, box,
-                "Kampiniai strypai – po C kojelėmis / šalia C nugarėlės, apkabos viduje (su C nesikerta). n_š – papildomi strypai kiekviename šone tarp viršutinio ir apatinio.\n" +
+                "Kampiniai strypai – po C kojelėmis / šalia C nugarėlės, atitraukti nuo C lenkimo, apkabos viduje (su C nesikerta). n_š – papildomi strypai kiekviename šone tarp viršutinio ir apatinio.\n" +
                 "Ilgesni nei L_max – su sandūromis (skirtukas „Sandūros“).");
         }
 
@@ -104,7 +107,11 @@ namespace MonolitoArmavimas
             GroupBox box1 = NewBox("Išilginiai strypai (viršus ir apačia)");
             AddBarRows("KL", "Ø_K", "12", "Armatūra", "", "193");
             AddRow("g_k – mažiausias tarpas, mm", "KGap", "Distance", "25");
-            FinishBox(page, box1, null);
+            AddRow("a_K – išilginiai nuo paviršiaus, mm (tuščia – c + Ø_C + Ø_S)", "KDist", "Distance");
+            FinishBox(page, box1,
+                "Strypeliai – per visą aukštį iki apsauginio c (kaip O apkaba), sutampantys su C – paslenkami šalia C. " +
+                "Išilginiai – strypelių viduje, a_K nuo juostos viršaus / plokštės apačios iki strypo paviršiaus. " +
+                "Didinkite a_K, jei kertasi su KA L lankstiniais.");
         }
 
         private void BuildCTab(TabPage page)

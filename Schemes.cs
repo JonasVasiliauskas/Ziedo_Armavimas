@@ -172,8 +172,9 @@ namespace MonolitoArmavimas
             LadderSection(g, xl, T + c, B - c, Bar, true);
             LadderSection(g, xr, T + c, B - c, Bar, false);
             DimH(g, xl + 14, xr - 14, 120, V("KGap", "g_k") + " (min)", Orange);
-            Leader(g, xr - 5, T + c + 5, 262, 60, V("KLSize", "Ø_K") + " (išilginiai)", Orange);
-            Leader(g, xr - 14, (T + B) / 2f + 30, 262, 160, V("KRSize", "Ø_S") + " (strypeliai)", Orange);
+            Leader(g, xr - 6, T + c + 16, 262, 60, V("KLSize", "Ø_K") + " (išilginiai)", Orange);
+            Leader(g, xr + 1, (T + B) / 2f + 30, 262, 160, V("KRSize", "Ø_S") + " (strypeliai)", Orange);
+            DimV(g, L - 14, T, T + c + 16 - 4, V("KDist", "a_K"), Orange);
             Text(g, "Netelpa 2 – viena kopėtėlė per vidurį.", 40, 204, Hint, 7.5f);
 
             Text(g, "Kopėtėlė – vaizdas iš šono", 10, 228, Ink, 8f, true);
@@ -184,9 +185,9 @@ namespace MonolitoArmavimas
                 g.DrawLine(p, 30, sy1, 390, sy1);
             }
             using (Pen p = new Pen(Bar, 1.3f))
-                for (float x = 50; x <= 380; x += 55) g.DrawLine(p, x, sy0, x, sy1);
+                for (float x = 50; x <= 380; x += 55) g.DrawLine(p, x, sy0 - 10, x, sy1 + 10);   // v1.11: strypeliai išlindę iki c
             DimH(g, 160, 215, 322, V("KRSpacing", "s_S"), Orange);
-            Text(g, "2 kopėtėlės: strypeliai išorėje (prie šono), išilginiai – jų viduje.", 12, 336, Ink, 7.5f);
+            Text(g, "Strypeliai išorėje iki c (šalia C – paslenkami), išilginiai viduje per a_K.", 12, 336, Ink, 7.5f);
         }
 
         // =====================================================================================
@@ -377,9 +378,10 @@ namespace MonolitoArmavimas
 
         private static void LadderSection(Graphics g, float x, float y0, float y1, Color c, bool left)
         {
-            float dx = left ? 5 : -5;
-            Dot(g, x + dx, y0 + 5, c); Dot(g, x + dx, y1 - 5, c);
-            using (Pen p = new Pen(c, 1.6f)) g.DrawLine(p, x + 2 * dx + (left ? 4 : -4), y0 + 2, x + 2 * dx + (left ? 4 : -4), y1 - 2);
+            // v1.11: strypelis išorėje – per visą aukštį iki c; išilginiai jo viduje, įleisti per a_K
+            float dx = left ? 6 : -6;
+            using (Pen p = new Pen(c, 1.6f)) g.DrawLine(p, x + 1, y0, x + 1, y1);
+            Dot(g, x + dx, y0 + 16, c); Dot(g, x + dx, y1 - 16, c);
         }
 
         private static void Row(Graphics g, float x0, float x1, float y, int n)
