@@ -1,8 +1,11 @@
 ﻿// =====================================================================
 //  Užpildymo betono armavimas – Tekla Structures 2026 komponentas
 //
-//  VERSIJA v1.9 (2026-12-01)
+//  VERSIJA v1.10 (2026-12-03)
 //  Versijų istorija:
+//  v1.10 (2026-12-03) O apkaba – tas pats apsauginis sluoksnis kaip C (anksčiau C viduje); apkaba, sutampanti su C, paslenkama
+//                    šalia C (per (Ø_C + Ø_A)/2). Išilginiai – po C kojelėmis / šalia C nugarėlės (c + max(Ø_C, Ø_A)), apkabos
+//                    viduje – su C nesikerta. 2 kopėtėlės: strypeliai išorėje (prie šono / C nugarėlės), išilginiai – jų viduje.
 //  v1.9 (2026-12-01) Numatytosios pagal Emilijos rankinius karkasus: išilginiai Ø12 kl. 193 „Armatūra“; apkaba Ø6 kl. 350
 //                    „Lankstinys“, žingsnis 250; kopėtėlės Ø12 kl. 193, strypeliai Ø6 kl. 194 „Armatūra“, žingsnis 150;
 //                    C Ø12 kl. 336, kojelės 1700 / 1700; numeravimo prefiksai tušti. Dialogas: nenaudojamų strypų laukai pilki.
@@ -332,9 +335,11 @@ namespace MonolitoArmavimas
             int cShifted = ShiftOpposingC(clusters, F);
 
             int cBars = 0;
+            _cYs.Clear();
             foreach (Cluster c in clusters)
             {
                 if (Insert(BuildCGroup(c, F), UbInfo.T_C)) cBars += c.Ys.Count;
+                _cYs.AddRange(c.Ys);
             }
 
             // ---- Juostos armatūra ----
@@ -342,6 +347,7 @@ namespace MonolitoArmavimas
             if (_useStrip)
             {
                 double dC = hasC ? _c.D : 0.0;
+                // fr – vidinis rėmas (C jau atimti): išilginiai, kopėtėlės
                 Frame fr = new Frame();
                 fr.XL = F.X0 + _cover + (cPlus ? _c.D : 0.0);
                 fr.XR = F.X1 - _cover - (cMinus ? _c.D : 0.0);
@@ -349,7 +355,15 @@ namespace MonolitoArmavimas
                 fr.ZB = hasC ? zSlabBot + _cover + _c.D : F.Z0 + _cover;
                 fr.Y0 = F.Y0 + _cover;
                 fr.Y1 = F.Y1 - _cover;
-                stripInfo = PlaceStrip(F, fr);
+                // v1.10: fo – išorinis rėmas (tik sluoksnis, kaip C): O apkaba
+                Frame fo = new Frame();
+                fo.XL = F.X0 + _cover;
+                fo.XR = F.X1 - _cover;
+                fo.ZT = F.Z1 - _cover;
+                fo.ZB = hasC ? zSlabBot + _cover : F.Z0 + _cover;
+                fo.Y0 = fr.Y0;
+                fo.Y1 = fr.Y1;
+                stripInfo = PlaceStrip(F, fr, fo);
             }
 
             if (_nGroups == 0)
@@ -390,7 +404,9 @@ namespace MonolitoArmavimas
         class Frame { public double XL, XR, ZT, ZB, Y0, Y1; }
 
         // ------------------------- Juostos armatūra -------------------------
-        string PlaceStrip(Box F, Frame fr)
+        readonly List<double> _cYs = new List<double>();   // v1.10: visų C strypų y (O apkabos neturi su jais sutapti)
+
+        string PlaceStrip(Box F, Frame fr, Frame fo)
         {
             double width = F.X1 - F.X0;
             if (fr.Y1 - fr.Y0 < 100) { _err.Add("Juosta per trumpa juostos armatūrai."); return ""; }
@@ -399,16 +415,17 @@ namespace MonolitoArmavimas
             if (wantO)
             {
                 string why;
-                if (OFits(fr, out why)) return PlaceO(fr);
+                if (OFits(fr, fo, out why)) return PlaceO(fr, fo);
                 if (_mode == 1) { _err.Add("O apkaba netelpa: " + why); return ""; }
                 _warn.Add("Juostos plotis " + Fmt(width) + " mm ≥ " + Fmt(_oMinWidth) + " mm, bet O apkaba netelpa (" + why + ") – sudėtos kopėtėlės.");
             }
 
             // Kopėtėlės
             if (fr.ZT - fr.ZB - _kl.D < 0) { _err.Add("Kopėtėlės netelpa į juostos aukštį."); return ""; }
-            double xl = fr.XL + _kl.D / 2.0, xr = fr.XR - _kl.D / 2.0;
-            double clear = (xr - _kl.D / 2.0 - _kr.D) - (xl + _kl.D / 2.0 + _kr.D);
-            if (clear >= _kGap) return PlaceLadders(fr, new double[] { xl, xr }, new double[] { +1, -1 });
+            // v1.10: 2 kopėtėlės prie šonų – strypeliai išorėje (prie šono / C nugarėlės), išilginiai jų viduje
+            double xl = fr.XL + _kr.D + _kl.D / 2.0, xr = fr.XR - _kr.D - _kl.D / 2.0;
+            double clear = (xr - _kl.D / 2.0) - (xl + _kl.D / 2.0);
+            if (clear >= _kGap) return PlaceLadders(fr, new double[] { xl, xr }, new double[] { -1, +1 });
 
             if (fr.XR - fr.XL >= _kl.D + _kr.D)
             {
@@ -419,28 +436,75 @@ namespace MonolitoArmavimas
             return "";
         }
 
-        bool OFits(Frame fr, out string why)
+        // v1.10: išilginių ribos – po C kojele / šalia C nugarėlės ir apkabos viduje: max(c + Ø_C, c + Ø_A) nuo paviršiaus
+        void LongBounds(Frame fr, Frame fo, out double xl, out double xr, out double zl, out double zu)
+        {
+            double dS = _os.D, dL = _ol.D;
+            xl = Math.Max(fo.XL + dS, fr.XL) + dL / 2.0;
+            xr = Math.Min(fo.XR - dS, fr.XR) - dL / 2.0;
+            zl = Math.Max(fo.ZB + dS, fr.ZB) + dL / 2.0;
+            zu = Math.Min(fo.ZT - dS, fr.ZT) - dL / 2.0;
+        }
+
+        bool OFits(Frame fr, Frame fo, out string why)
         {
             why = "";
             double dS = _os.D, dL = _ol.D, rS = _os.R;
-            double w = (fr.XR - fr.XL) - dS;       // apkabos ašių atstumas
-            double h = (fr.ZT - fr.ZB) - dS;
+            double w = (fo.XR - fo.XL) - dS;       // apkabos ašių atstumas
+            double h = (fo.ZT - fo.ZB) - dS;
             double need = 2.0 * (rS + dS / 2.0);    // du lenkimai
             if (w < need || h < need) { why = "per mažas lenkimo spinduliui"; return false; }
-            double innerW = (fr.XR - fr.XL) - 2 * dS, innerH = (fr.ZT - fr.ZB) - 2 * dS;
+            double xl, xr, zl, zu;
+            LongBounds(fr, fo, out xl, out xr, out zl, out zu);
+            double innerW = (xr - xl) + dL, innerH = (zu - zl) + dL;
             if (innerW < 2 * dL || innerH < 2 * dL) { why = "netelpa išilginiai strypai"; return false; }
             double needW = (Math.Max(_nTop, _nBot)) * dL, needH = (_nSide + 2) * dL;
             if (innerW < needW || innerH < needH) { why = "netelpa nurodytas strypų kiekis"; return false; }
             return true;
         }
 
-        string PlaceO(Frame fr)
+        // v1.10: apkabų vietos išilgai juostos – tolygiai ≤ s_A; sutampanti su C (|Δy| < (Ø_C + Ø_A)/2) paslenkama šalia C
+        List<double> StirrupYs(double ys, double ye, double dS, out int shifted)
+        {
+            shifted = 0;
+            List<double> list = new List<double>();
+            int n = Math.Max(1, (int)Math.Ceiling((ye - ys) / Math.Max(_oSpacing, 10.0) - 1e-6));
+            double step = (ye - ys) / n;
+            double half = (_c.D + dS) / 2.0 + 0.5;
+            // Draudžiamos zonos aplink C – sujungtos (abiejų pusių C gali būti vos per Ø vienas nuo kito)
+            List<double> cs = new List<double>(_cYs); cs.Sort();
+            List<double[]> zones = new List<double[]>();
+            foreach (double yc in cs)
+            {
+                if (zones.Count > 0 && yc - half <= zones[zones.Count - 1][1]) zones[zones.Count - 1][1] = yc + half;
+                else zones.Add(new[] { yc - half, yc + half });
+            }
+            for (int i = 0; i <= n; i++)
+            {
+                double p = ys + i * step;
+                foreach (double[] z in zones)
+                {
+                    if (p <= z[0] || p >= z[1]) continue;
+                    double mid = (z[0] + z[1]) / 2.0;
+                    double q = p <= mid ? (z[0] >= ys ? z[0] : z[1]) : (z[1] <= ye ? z[1] : z[0]);
+                    if (q >= ys && q <= ye) { p = q; shifted++; }
+                    break;
+                }
+                list.Add(p);
+            }
+            list.Sort();
+            for (int i = list.Count - 1; i > 0; i--)
+                if (list[i] - list[i - 1] < dS) list.RemoveAt(i);
+            return list;
+        }
+
+        string PlaceO(Frame fr, Frame fo)
         {
             double dS = _os.D, dL = _ol.D;
-            // Apkaba (ašis)
-            double xa = fr.XL + dS / 2.0, xb = fr.XR - dS / 2.0;
-            double za = fr.ZB + dS / 2.0, zb = fr.ZT - dS / 2.0;
-            double ys = fr.Y0 + dS / 2.0, ye = fr.Y1 - dS / 2.0;
+            // Apkaba (ašis) – v1.10: tas pats sluoksnis kaip C
+            double xa = fo.XL + dS / 2.0, xb = fo.XR - dS / 2.0;
+            double za = fo.ZB + dS / 2.0, zb = fo.ZT - dS / 2.0;
+            double ys = fo.Y0 + dS / 2.0, ye = fo.Y1 - dS / 2.0;
 
             List<TPoint> pts = new List<TPoint>();
             pts.Add(new TPoint(xa, ys, zb));
@@ -465,13 +529,25 @@ namespace MonolitoArmavimas
                 hook.Length = (_hookFactor > 0 ? _hookFactor : 10) * _os.Dn;
                 hook.Radius = _os.R;
             }
-            RebarGroup st = Group(pts, _os, new TPoint(xa, ys, zb), new TPoint(xa, ye, zb),
-                RebarGroup.RebarGroupSpacingTypeEnum.SPACING_TYPE_TARGET_SPACE, _oSpacing, hook);
+            int oShifted;
+            List<double> yst = StirrupYs(ys, ye, dS, out oShifted);
+            for (int i = 0; i < pts.Count; i++) pts[i] = new TPoint(pts[i].X, yst[0], pts[i].Z);
+            RebarGroup st;
+            if (yst.Count == 1)
+                st = Group(pts, _os, new TPoint(xa, yst[0], zb), new TPoint(xa, yst[0] + 1.0, zb),
+                    RebarGroup.RebarGroupSpacingTypeEnum.SPACING_TYPE_EXACT_NUMBER, 1, hook);
+            else
+            {
+                st = Group(pts, _os, new TPoint(xa, yst[0], zb), new TPoint(xa, yst[yst.Count - 1], zb),
+                    RebarGroup.RebarGroupSpacingTypeEnum.SPACING_TYPE_EXACT_SPACINGS, 0, hook);
+                st.Spacings = new ArrayList();
+                for (int i = 1; i < yst.Count; i++) st.Spacings.Add(yst[i] - yst[i - 1]);
+            }
             Insert(st, UbInfo.T_APKABA);
 
-            // Išilginiai apkabos kampuose ir tarp jų
-            double xl = fr.XL + dS + dL / 2.0, xr = fr.XR - dS - dL / 2.0;
-            double zl = fr.ZB + dS + dL / 2.0, zu = fr.ZT - dS - dL / 2.0;
+            // Išilginiai – po C kojelėmis / šalia C nugarėlės, apkabos viduje (v1.10)
+            double xl, xr, zl, zu;
+            LongBounds(fr, fo, out xl, out xr, out zl, out zu);
             int n = 0;
             n += LongLayerX(fr, _ol, xl, xr, zu, _nTop);
             n += LongLayerX(fr, _ol, xl, xr, zl, _nBot);
@@ -481,7 +557,7 @@ namespace MonolitoArmavimas
                 n += LongLayerZ(fr, _ol, xl, zl + step, zu - step, _nSide);
                 n += LongLayerZ(fr, _ol, xr, zl + step, zu - step, _nSide);
             }
-            return "O apkaba, išilginių " + n;
+            return "O apkaba (" + yst.Count + (oShifted > 0 ? ", šalia C paslinkta " + oShifted : "") + "), išilginių " + n;
         }
 
         string PlaceLadders(Frame fr, double[] xs, double[] inward)
@@ -494,7 +570,7 @@ namespace MonolitoArmavimas
             n += LongLayerX(fr, _kl, x0, x1, zu, xs.Length, UbInfo.T_KOP_ISILG);
             n += LongLayerX(fr, _kl, x0, x1, zl, xs.Length, UbInfo.T_KOP_ISILG);
 
-            // Strypeliai – vertikalūs, privirinti iš vidinės pusės
+            // Strypeliai – vertikalūs; inward: +1 – vidinėje pusėje (1 kopėtėlė), −1 – išorėje, prie šono (v1.10, 2 kopėtėlės)
             double ys = fr.Y0 + dR / 2.0, ye = fr.Y1 - dR / 2.0;
             for (int i = 0; i < xs.Length; i++)
             {

@@ -107,7 +107,7 @@ namespace MonolitoArmavimas
             DimV(g, L - 8 < 30 ? 30 : 120, T, T + c, V("Cover", "c"), Orange);
             Text(g, "b ≥ " + V("OMinWidth", "b_O") + " ir apkaba telpa → O apkaba;", 12, 300, Orange, 7.5f);
             Text(g, "kitaip 2 kopėtėlės prie šonų; netelpa – 1 per vidurį.", 12, 314, Ink, 7.5f);
-            Text(g, "Su C strypais juostos armatūra – C viduje, apačia nuo plokštės apačios.", 12, 330, Ink, 7.5f);
+            Text(g, "Su C: O apkaba – C sluoksnyje, išilginiai – po C; apačia nuo plokštės apačios.", 12, 330, Ink, 7.5f);
         }
 
         // =====================================================================================
@@ -157,7 +157,7 @@ namespace MonolitoArmavimas
                 for (float x = 60; x <= 380; x += 50) g.DrawLine(p, x, sy0 + 5, x, sy1 - 5);
             }
             DimH(g, 160, 210, 322, V("OSpacing", "s_A"), Orange);
-            Text(g, "Išilginiai – C kampuose; papildomų vidinių apkabų nėra.", 12, 336, Ink, 7.5f);
+            Text(g, "Apkaba – kaip C (per c); išilginiai – po C kojelėmis; vidinių apkabų nėra.", 12, 336, Ink, 7.5f);
         }
 
         // =====================================================================================
@@ -186,7 +186,7 @@ namespace MonolitoArmavimas
             using (Pen p = new Pen(Bar, 1.3f))
                 for (float x = 50; x <= 380; x += 55) g.DrawLine(p, x, sy0, x, sy1);
             DimH(g, 160, 215, 322, V("KRSpacing", "s_S"), Orange);
-            Text(g, "Strypeliai – iš vidinės pusės; išilginiai viršuje ir apačioje.", 12, 336, Ink, 7.5f);
+            Text(g, "2 kopėtėlės: strypeliai išorėje (prie šono), išilginiai – jų viduje.", 12, 336, Ink, 7.5f);
         }
 
         // =====================================================================================
@@ -323,7 +323,7 @@ namespace MonolitoArmavimas
             Title(g, "Pjūvis per juostą");
             const float L = 140, R = 280, T = 50, B = 220, c = 22;
             Box(g, L, T, R - L, B - T, Part);
-            // v1.8: lygiai – 1-asis per c + 2·Ø iki strypo paviršiaus, kiti kas Ø (strypai nesikerta)
+            // v1.8: lygiai – 1-asis per a₀ (v1.9; tuščia – c + 2·Ø) iki strypo paviršiaus, kiti kas Ø (strypai nesikerta)
             const float d = 10;
             for (int k = 0; k < 3; k++)
             {
@@ -333,8 +333,8 @@ namespace MonolitoArmavimas
             Leader(g, L + 30, T + c, 300, 64, "1-asis lygis", Orange);
             Leader(g, L + 98, T + c + 2 * d, 300, 92, "kiti – kas Ø", Orange);
             Leader(g, L + 30, B - c, 300, 204, "apačioje – simetriškai", Orange);
-            DimV(g, L - 14, T, T + c - 5, "c + 2·Ø", Ink);
-            Text(g, "Bendra abiejų juostų aukščio dalis. Ø – faktinis (katalogas).", 12, 232, Hint, 7.5f);
+            DimV(g, L - 14, T, T + c - 5, "a₀", Ink);   // v1.9: tuščia – c + 2·Ø
+            Text(g, "a₀ – tuščia: c + 2·Ø. Bendra abiejų juostų aukščio dalis. Ø – faktinis.", 12, 232, Hint, 7.5f);
 
             float y = 258;
             Text(g, "Lankstinys (grupė iš 2 strypų)", 12, y, Ink, 8f, true);

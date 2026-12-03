@@ -4,12 +4,18 @@ Viename `Monolito_Armavimas.dll`:
 
 | Komponentas | Versija | Įvestis | Žymė | Raidės |
 |---|---|---|---|---|
-| `Uzpildymo_Betono_Armavimas` | v1.9 | 1 juosta | `STRUCTUS_UB_ARMAV` | UA |
-| `Monolitiniu_Ruozu_Kampu_Armavimas` | v1.8 | 2 juostos | `STRUCTUS_MR_KAMPAI` | KA |
+| `Uzpildymo_Betono_Armavimas` | v1.10 | 1 juosta | `STRUCTUS_UB_ARMAV` | UA |
+| `Monolitiniu_Ruozu_Kampu_Armavimas` | v1.9 | 2 juostos | `STRUCTUS_MR_KAMPAI` | KA |
 
 **Abu patikrinti Tekloje per Open API** (žr. `CLAUDE.md`, 3 ir 9 skyriai).
 
 ## Pakeitimai
+
+KA v1.9 (2026-12-03): naujas laukas a₀ – atstumas nuo paviršiaus iki 1-ojo L strypų lygio (viršuje ir apačioje), kad
+nesikirstų su kito ruožo išilginiais; kiti lygiai – kas Ø; tuščia – c + 2·Ø.
+
+UA v1.10 (2026-12-03): O apkaba – tame pačiame apsauginiame sluoksnyje kaip C; su C sutampanti apkaba paslenkama šalia C;
+O išilginiai – po C kojelėmis / šalia C nugarėlės (nesikerta); 2 kopėtėlės – strypeliai išorėje, išilginiai viduje.
 
 KA v1.8 (2026-12-02): lankstiniai viršuje ir apačioje skirtinguose lygiuose (nesikerta) – 1-asis per c + 2·Ø iki strypo
 paviršiaus, kiekvienas kitas dar Ø (Ø – faktinis iš katalogo); numatytosios: kojelės 480 / 480, Teklos klasė 352, prefiksas tuščias.

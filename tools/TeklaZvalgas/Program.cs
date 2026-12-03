@@ -154,12 +154,20 @@ class P
             Tuple.Create("TEST_UA_BE", 500.0, 6000.0, 0) };
         string sp = st.Profile.ProfileString;            // pvz. 220*500 – aukštis*plotis
         string h = sp.Contains("*") ? sp.Substring(0, sp.IndexOf('*')) : "220";
+        // Ub profiliai būna „plotis*aukštis“ (139.99*210) – aukštis ta dalis, kuri sutampa su kūno aukščiu
+        bool widthFirst = false;
+        if (sp.Contains("*"))
+        {
+            var sso = st.GetSolid(); double hz = sso.MaximumPoint.Z - sso.MinimumPoint.Z;
+            double p2 = double.Parse(sp.Substring(sp.IndexOf('*') + 1), System.Globalization.CultureInfo.InvariantCulture);
+            if (Math.Abs(p2 - hz) < 1) { widthFirst = true; h = sp.Substring(sp.IndexOf('*') + 1); }
+        }
         double x = 350000, y0 = -60000;
         const double slabW = 1200, gap = 20, slabL = 3000;
         foreach (var c in cases)
         {
             double hw = c.Item2 / 2;
-            var strip = copy(st, c.Item1, x, y0, x, y0 + c.Item3, zSt, h + "*" + c.Item2.ToString("0"));
+            var strip = copy(st, c.Item1, x, y0, x, y0 + c.Item3, zSt, widthFirst ? c.Item2.ToString("0") + "*" + h : h + "*" + c.Item2.ToString("0"));
             int ns = 0;
             for (double yc = y0 + slabW / 2; yc + slabW / 2 <= y0 + c.Item3 + 1; yc += slabW + gap)
             {

@@ -2,6 +2,7 @@
 //  Užpildymo betono armavimas – komponento dialogas, STRUCTUS stilius
 //  VERSIJA – žr. UbInfo.VERSIJA (Info.cs)
 //
+//  v1.10 (2026-12-03): pastabos – O apkaba C sluoksnyje, išilginiai po C, kopėtėlių strypeliai išorėje.
 //  v1.9 (2026-12-01): numatytosios pagal Emilijos karkasus (Teklos klasės 193 / 350 / 194 / 336, prefiksai tušti,
 //                    apkaba Ø6 @250, strypeliai @150, C kojelės 1700); nenaudojamos armatūros laukai pilki.
 //  v1.8 (2026-12-01): Sandūros – „Daryti / Nedaryti“.
@@ -64,7 +65,7 @@ namespace MonolitoArmavimas
             FinishBox(page, box,
                 "Automatinis: juostos plotis b ≥ b_O ir apkaba telpa → O apkaba; kitaip 2 kopėtėlės prie šonų; " +
                 "netelpa – 1 kopėtėlė per vidurį; netelpa ir ji – klaida. b ≥ b_O, bet O netelpa – kopėtėlės ir pranešimas.\n\n" +
-                "Su C strypais juostos armatūra dedama C viduje (atitraukta per c + Ø_C), išilginiai – C kampuose, " +
+                "Su C strypais: O apkaba – tame pačiame sluoksnyje kaip C (sutampanti su C – paslenkama šalia), išilginiai – po C kojelėmis, " +
                 "apačia – nuo plokštės apačios. Be C – per c nuo juostos paviršių.");
         }
 
@@ -76,7 +77,7 @@ namespace MonolitoArmavimas
             AddRow("n_a – strypų apačioje (≥ 2)", "NBot", "Integer", "2");
             AddRow("n_š – kiekviename šone", "NSide", "Integer", "0");
             FinishBox(page, box,
-                "Kampiniai strypai – C lankstinių kampuose. n_š – papildomi strypai kiekviename šone tarp viršutinio ir apatinio.\n" +
+                "Kampiniai strypai – po C kojelėmis / šalia C nugarėlės, apkabos viduje (su C nesikerta). n_š – papildomi strypai kiekviename šone tarp viršutinio ir apatinio.\n" +
                 "Ilgesni nei L_max – su sandūromis (skirtukas „Sandūros“).");
         }
 

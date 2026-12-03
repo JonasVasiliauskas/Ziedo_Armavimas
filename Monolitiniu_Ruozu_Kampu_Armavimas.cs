@@ -1,8 +1,10 @@
 ﻿// =====================================================================
 //  Monolitinių ruožų kampų armavimas – Tekla Structures 2026 komponentas
 //
-//  VERSIJA v1.8 (2026-12-02)
+//  VERSIJA v1.9 (2026-12-03)
 //  Versijų istorija:
+//  v1.9 (2026-12-03) Naujas laukas a₀ (FirstDist): atstumas nuo paviršiaus iki 1-ojo lygio strypo paviršiaus viršuje ir apačioje
+//                    (kad nesikirstų su kito ruožo išilginiais); kiti lygiai – kas Ø. Tuščia – c + 2·Ø (kaip v1.8).
 //  v1.8 (2026-12-02) Strypai nebesikerta: viršuje / apačioje skirtingi lygiai – 1-asis per c + 2·Ø iki strypo paviršiaus,
 //                    kiekvienas kitas dar +Ø (Ø – faktinis iš katalogo); T mazge – 1-asis lygis. Šonuose – kaip anksčiau.
 //                    Numatytosios (Emilija): kojelės 480 / 480, Teklos klasė 352, prefiksas tuščias.
@@ -56,6 +58,7 @@ namespace MonolitoArmavimas
         [StructuresField("KClass")]    public int    KClass;
         [StructuresField("KName")]     public string KName;
         [StructuresField("KPrefix")]   public string KPrefix;
+        [StructuresField("FirstDist")] public double FirstDist; // v1.9: iki 1-ojo lygio strypo paviršiaus; tuščia – c + 2·Ø
     }
 
     [Plugin(KaInfo.PLUGIN)]
@@ -68,7 +71,7 @@ namespace MonolitoArmavimas
         readonly KaData _data;
 
         int _variant;
-        double _cover, _offDiam, _leg1, _leg2;
+        double _cover, _offDiam, _leg1, _leg2, _firstDist;
         BarSpec _s;
         Part _father;
         int _nGroups, _nFailed, _nClipped;
@@ -132,6 +135,7 @@ namespace MonolitoArmavimas
             _offDiam = IsDefaultValue(_data.OffDiam) ? 12 : _data.OffDiam;
             _leg1    = IsDefaultValue(_data.Leg1) ? 480 : _data.Leg1;
             _leg2    = IsDefaultValue(_data.Leg2) ? 480 : _data.Leg2;
+            _firstDist = IsDefaultValue(_data.FirstDist) || _data.FirstDist <= 0 ? -1 : _data.FirstDist;
             _s = new BarSpec();
             _s.Grade  = Str(_data.KGrade, "B500B");
             _s.Size   = Str(_data.KSize, "12");
@@ -234,7 +238,8 @@ namespace MonolitoArmavimas
             int maxLevel = (endA != 0 && endB != 0) ? (_variant == 0 ? 2 : 1) : 0;
             if (LevelZ(zTop, zBot, maxLevel, true) - LevelZ(zTop, zBot, maxLevel, false) < _s.D)
                 return Fail("Juostų aukščiai nepersidengia pakankamai – lankstiniai netelpa (" + (maxLevel + 1) +
-                            " lygiai viršuje ir apačioje po c + 2·Ø + Ø).");
+                            " lygiai viršuje ir apačioje nuo a₀ = " +
+                            (_firstDist > 0 ? _firstDist.ToString("0") : "c + 2·Ø") + " kas Ø). Sumažinkite a₀.");
 
             int nBars;
             string kind;
@@ -272,7 +277,8 @@ namespace MonolitoArmavimas
         // v1.8: strypo ašies aukštis lygyje k (0, 1, 2): nuo paviršiaus iki strypo paviršiaus c + 2·Ø + k·Ø (Ø – faktinis)
         double LevelZ(double zTopSurf, double zBotSurf, int k, bool top)
         {
-            double d = _cover + 2 * _s.D + k * _s.D + _s.D / 2.0;
+            double a0 = _firstDist > 0 ? _firstDist : _cover + 2 * _s.D;   // v1.9: a₀ iš dialogo
+            double d = a0 + k * _s.D + _s.D / 2.0;
             return top ? zTopSurf - d : zBotSurf + d;
         }
 
