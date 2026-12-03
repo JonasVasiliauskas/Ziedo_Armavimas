@@ -2,6 +2,7 @@
 //  Užpildymo betono armavimas – komponento dialogas, STRUCTUS stilius
 //  VERSIJA – žr. UbInfo.VERSIJA (Info.cs)
 //
+//  v1.17 (2026-12-03): C – laukas c_C „viršus apačia“ (CDist) vietoj c_v.
 //  v1.16 (2026-12-03): pastaba – apkaba / strypeliai iki juostos apačios.
 //  v1.15 (2026-12-03): C strypai – laukas c_v (CTop).
 //  v1.14 (2026-12-03): pradinis numeris kiekvienam strypų tipui (StructusForma v1.10).
@@ -51,7 +52,7 @@ namespace MonolitoArmavimas
             ActiveWhen(useK, Bar("KR")); ActiveWhen(useK, "KRSpacing");
             ActiveWhen(() => strip() && Choice("NoLap") == 0, "MaxBarLen", "LapFactor");
             ActiveWhen(() => Choice("UseC") != 0, Bar("C"));
-            ActiveWhen(() => Choice("UseC") != 0, "SlabPrefix", "CTop", "LTop", "LBot", "MaxGap", "Reach");
+            ActiveWhen(() => Choice("UseC") != 0, "SlabPrefix", "CDist", "LTop", "LBot", "MaxGap", "Reach");
         }
 
         private static string[] Bar(string p)
@@ -112,7 +113,7 @@ namespace MonolitoArmavimas
             GroupBox box1 = NewBox("Išilginiai strypai (viršus ir apačia)");
             AddBarRows("KL", "Ø_K", "12", "", "", "193");   // v1.13: pavadinimas – tuščias leidžiamas
             AddRow("g_k – mažiausias tarpas, mm", "KGap", "Distance", "25");
-            AddRow("a_K – išilginiai nuo paviršiaus, mm (tuščia – c_v + Ø_C + Ø_S)", "KDist", "Distance");
+            AddRow("a_K – išilginiai nuo paviršiaus, mm (tuščia – c_C viršus + Ø_C + Ø_S)", "KDist", "Distance");
             FinishBox(page, box1,
                 "Strypeliai – per visą aukštį iki apsauginio c (kaip O apkaba), sutampantys su C – paslenkami šalia C. " +
                 "2 kopėtėlės su C: išilginis iškart už C nugarėlės, strypelis jį liečia iš išorės (≈ c + Ø_C − Ø_S nuo šono). " +
@@ -125,14 +126,14 @@ namespace MonolitoArmavimas
             GroupBox box = NewBox("C lankstiniai siūlėse");
             AddRow("Plokščių prefiksas", "SlabPrefix", "String", "Gs.Pl.K");
             AddBarRows("C", "Ø_C", "12", "", "", "336");   // v1.13: pavadinimas – tuščias leidžiamas
-            AddRow("c_v – C viršus nuo paviršiaus, mm (tuščia – c)", "CTop", "Distance");
+            AddRow("c_C – C kojelės: viršus apačia, mm (tuščia – c)", "CDist", "String");
             AddRow("L_v – viršutinė kojelė, mm", "LTop", "Distance", "1700");
             AddRow("L_a – apatinė kojelė, mm (0 – L)", "LBot", "Distance", "1700");
             AddRow("t_max – siūlė tarp plokščių, mm", "MaxGap", "Distance", "150");
             AddRow("r – plokštės galas iki juostos, mm", "Reach", "Distance", "300");
             FinishBox(page, box,
-                "Plokštės randamos abiejose juostos pusėse. Kojelės – nuo lenkimo išorės. c_v – viršutinė kojelė nuo juostos viršaus " +
-                "iki strypo paviršiaus (apatinė – per c nuo plokštės apačios); juostos armatūra – po C. " +
+                "Plokštės randamos abiejose juostos pusėse. Kojelės – nuo lenkimo išorės. c_C – „viršus apačia“: viršutinė kojelė nuo juostos viršaus, " +
+                "apatinė – nuo plokštės apačios iki strypo paviršiaus (pvz. 40 30; vienas skaičius – abu); juostos armatūra – C viduje. " +
                 "Kiekvienos pusės C nugarėlė – priešingame juostos šone. Pasislinkus tik plokštėms – Modify.");
         }
 

@@ -51,4 +51,4 @@ OSStart int 40
 KLStart int 51
 KRStart int 26
 CStart int 22
-CTop double 40
+CDist string 40 35
