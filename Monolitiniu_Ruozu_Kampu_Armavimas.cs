@@ -1,8 +1,9 @@
 ﻿// =====================================================================
 //  Monolitinių ruožų kampų armavimas – Tekla Structures 2026 komponentas
 //
-//  VERSIJA v1.11 (2026-12-03)
+//  VERSIJA v1.12 (2026-12-03)
 //  Versijų istorija:
+//  v1.12 (2026-12-03) Lankstinių pradinis numeris (KStart; tuščia – 1).
 //  v1.11 (2026-12-03) T mazgas: antrasis lankstinys – 2-ajame lygyje (h₂, tuščia – a₀ + Ø), kad nesikirstų su pirmuoju (h₁).
 //                    Pavadinimas – numatytasis tuščias (galima palikti tuščią; anksčiau tuščias → „Kampo lankstinys“).
 //  v1.10 (2026-12-03) Laukai h₁, h₂, h₃ – kiekvieno lankstinio atstumai nuo paviršiaus iki strypo paviršiaus „viršus apačia“
@@ -63,6 +64,7 @@ namespace MonolitoArmavimas
         [StructuresField("KClass")]    public int    KClass;
         [StructuresField("KName")]     public string KName;
         [StructuresField("KPrefix")]   public string KPrefix;
+        [StructuresField("KStart")]    public int    KStart;    // v1.12: numeravimo pradžia; tuščia – 1
         [StructuresField("FirstDist")] public double FirstDist; // v1.9: iki 1-ojo lygio strypo paviršiaus; tuščia – c + 2·Ø
         [StructuresField("H1")]        public string H1;        // v1.10: 1-ojo lankstinio „viršus apačia“, mm; tuščia – a₀
         [StructuresField("H2")]        public string H2;        // v1.10: 2-ojo; tuščia – a₀ + Ø
@@ -152,6 +154,7 @@ namespace MonolitoArmavimas
             _s.Class  = IsDefaultValue(_data.KClass) ? 352 : _data.KClass;
             _s.Name   = Str(_data.KName, "");   // v1.11: pavadinimą galima palikti tuščią
             _s.Prefix = Str(_data.KPrefix, "");
+            _s.Start  = IsDefaultValue(_data.KStart) || _data.KStart < 1 ? 1 : _data.KStart;   // v1.12
         }
 
         string Str(string v, string d) { return IsDefaultValue(v) || string.IsNullOrEmpty(v) ? d : v.Trim(); }
@@ -448,7 +451,7 @@ namespace MonolitoArmavimas
             g.Name = _s.Name;
             g.Class = _s.Class;
             g.RadiusValues = new ArrayList { _s.R };
-            g.NumberingSeries = new NumberingSeries(_s.Prefix, 1);
+            g.NumberingSeries = new NumberingSeries(_s.Prefix, _s.Start);   // v1.12: pradinis numeris
             g.StartHook = new RebarHookData { Shape = RebarHookData.RebarHookShapeEnum.NO_HOOK };
             g.EndHook = new RebarHookData { Shape = RebarHookData.RebarHookShapeEnum.NO_HOOK };
             g.OnPlaneOffsets = new ArrayList { 0.0, 0.0 };

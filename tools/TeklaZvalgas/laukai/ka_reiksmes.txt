@@ -12,3 +12,4 @@ KSize string 10
 KClass int 353
 KName string TestKA
 KPrefix string KA
+KStart int 17

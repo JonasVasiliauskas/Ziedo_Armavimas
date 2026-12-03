@@ -2,6 +2,7 @@
 //  Monolitinių ruožų kampų armavimas – komponento dialogas, STRUCTUS stilius
 //  VERSIJA – žr. KaInfo.VERSIJA (Info.cs)
 //
+//  v1.12 (2026-12-03): pradinis numeris (StructusForma v1.10).
 //  v1.11 (2026-12-03): T mazge antrasis lankstinys – h₂; pavadinimą galima palikti tuščią (numatytasis tuščias).
 //  v1.10 (2026-12-03): laukai h₁, h₂, h₃ (H1–H3) – kiekvieno lankstinio „viršus apačia“.
 //  v1.9 (2026-12-03): laukas a₀ (FirstDist) – atstumas iki 1-ojo L strypo lygio (tuščia – c + 2·Ø).

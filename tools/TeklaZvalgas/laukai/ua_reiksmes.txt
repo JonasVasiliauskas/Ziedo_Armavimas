@@ -46,3 +46,9 @@ Reach double 300
 NoLap int 0
 MaxBarLen double 3000
 LapFactor double 40
+OLStart int 33
+OSStart int 40
+KLStart int 51
+KRStart int 26
+CStart int 22
+CTop double 40

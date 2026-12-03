@@ -1,8 +1,13 @@
 ﻿// =====================================================================
 //  Užpildymo betono armavimas – Tekla Structures 2026 komponentas
 //
-//  VERSIJA v1.13 (2026-12-03)
+//  VERSIJA v1.16 (2026-12-03)
 //  Versijų istorija:
+//  v1.16 (2026-12-03) Su C: O apkaba ir kopėtėlių strypeliai apačioje – iki c nuo JUOSTOS apačios (anksčiau nuo HC plokštės
+//                    apačios); išilginiai ir a_K apačioje – kaip anksčiau (virš C apatinės kojelės / nuo plokštės apačios).
+//  v1.15 (2026-12-03) C strypai: laukas c_v (CTop) – viršutinės kojelės atstumas nuo juostos viršaus iki strypo paviršiaus
+//                    (tuščia – c); juostos armatūra po C ir a_K numatytoji skaičiuojami nuo jo.
+//  v1.14 (2026-12-03) Kiekvienam strypų tipui – pradinis numeris (OLStart, OSStart, KLStart, KRStart, CStart; tuščia – 1).
 //  v1.13 (2026-12-03) Strypų pavadinimai – numatytasis tuščias (galima palikti tuščią; anksčiau tuščias → „Armatūra“ / „Lankstinys“).
 //  v1.12 (2026-12-03) 2 kopėtėlės su C: patrauktos į išorę – išilginis iškart už C nugarėlės (ne į C lenkimą), strypelis jį liečia
 //                    iš išorės (C nugarėlės plokštumoje, ≈ c + Ø_C − Ø_S nuo šono; prie C – paslenkamas). Be C – kaip anksčiau (per c).
@@ -78,6 +83,7 @@ namespace MonolitoArmavimas
         [StructuresField("OLClass")]    public int    OLClass;
         [StructuresField("OLName")]     public string OLName;
         [StructuresField("OLPrefix")]   public string OLPrefix;
+        [StructuresField("OLStart")]    public int    OLStart;    // v1.14: numeravimo pradžia; tuščia – 1
         [StructuresField("NTop")]       public int    NTop;
         [StructuresField("NBot")]       public int    NBot;
         [StructuresField("NSide")]      public int    NSide;
@@ -87,6 +93,7 @@ namespace MonolitoArmavimas
         [StructuresField("OSClass")]    public int    OSClass;
         [StructuresField("OSName")]     public string OSName;
         [StructuresField("OSPrefix")]   public string OSPrefix;
+        [StructuresField("OSStart")]    public int    OSStart;    // v1.14: numeravimo pradžia; tuščia – 1
         [StructuresField("OSpacing")]   public double OSpacing;
         [StructuresField("HookAngle")]  public double HookAngle;
         [StructuresField("HookFactor")] public double HookFactor;
@@ -97,12 +104,14 @@ namespace MonolitoArmavimas
         [StructuresField("KLClass")]    public int    KLClass;
         [StructuresField("KLName")]     public string KLName;
         [StructuresField("KLPrefix")]   public string KLPrefix;
+        [StructuresField("KLStart")]    public int    KLStart;    // v1.14: numeravimo pradžia; tuščia – 1
         // Kopėtėlės – strypeliai
         [StructuresField("KRGrade")]    public string KRGrade;
         [StructuresField("KRSize")]     public string KRSize;
         [StructuresField("KRClass")]    public int    KRClass;
         [StructuresField("KRName")]     public string KRName;
         [StructuresField("KRPrefix")]   public string KRPrefix;
+        [StructuresField("KRStart")]    public int    KRStart;    // v1.14: numeravimo pradžia; tuščia – 1
         [StructuresField("KRSpacing")]  public double KRSpacing;
         [StructuresField("KGap")]       public double KGap;
         [StructuresField("KDist")]      public double KDist;     // v1.11: kopėtėlių išilginiai nuo paviršiaus iki strypo paviršiaus; tuščia – c + Ø_C + Ø_S
@@ -115,6 +124,8 @@ namespace MonolitoArmavimas
         [StructuresField("CClass")]     public int    CClass;
         [StructuresField("CName")]      public string CName;
         [StructuresField("CPrefix")]    public string CPrefix;
+        [StructuresField("CStart")]    public int    CStart;    // v1.14: numeravimo pradžia; tuščia – 1
+        [StructuresField("CTop")]       public double CTop;      // v1.15: C viršus – nuo paviršiaus iki strypo paviršiaus; tuščia – c
         [StructuresField("LTop")]       public double LTop;
         [StructuresField("LBot")]       public double LBot;
         [StructuresField("MaxGap")]     public double MaxGap;
@@ -126,6 +137,7 @@ namespace MonolitoArmavimas
     {
         public string Grade, Size, Name, Prefix;
         public int Class;
+        public int Start = 1;   // v1.14: numeravimo pradžia
         public double D, R;   // faktinis skersmuo (atstumams) ir lenkimo spindulys iš katalogo
         public double Dn;     // v1.6: vardinis skersmuo (užleidimui k·Ø ir kablio l_k·Ø)
     }
@@ -146,7 +158,7 @@ namespace MonolitoArmavimas
         double _cover, _oMinWidth, _maxBarLen, _lapFactor;
         bool _noLap;
         int _nTop, _nBot, _nSide;
-        double _oSpacing, _hookAngle, _hookFactor, _krSpacing, _kGap, _kDist, _eDist;
+        double _oSpacing, _hookAngle, _hookFactor, _krSpacing, _kGap, _kDist, _eDist, _cTop;
         string _slabPrefix;
         double _lTop, _lBot, _maxGap, _reach;
         BarSpec _ol, _os, _kl, _kr, _c;
@@ -236,23 +248,29 @@ namespace MonolitoArmavimas
 
             // v1.9: numatytosios – pagal Emilijos rankinius karkasus (TEST_EJ); prefiksai tušti
             _ol = Spec(_data.OLGrade, _data.OLSize, _data.OLClass, _data.OLName, _data.OLPrefix, "12", 193, "", "");   // v1.13: pavadinimas – tuščias leidžiamas
+            _ol.Start = Math.Max(1, Int(_data.OLStart, 1));   // v1.14
             _nTop  = Math.Max(2, Int(_data.NTop, 2));
             _nBot  = Math.Max(2, Int(_data.NBot, 2));
             _nSide = Math.Max(0, Int(_data.NSide, 0));
             _os = Spec(_data.OSGrade, _data.OSSize, _data.OSClass, _data.OSName, _data.OSPrefix, "6", 350, "", "");   // v1.13: pavadinimas – tuščias leidžiamas
+            _os.Start = Math.Max(1, Int(_data.OSStart, 1));   // v1.14
             _oSpacing   = Dbl(_data.OSpacing, 250);
             _hookAngle  = Dbl(_data.HookAngle, 135);
             _hookFactor = Dbl(_data.HookFactor, 0);   // 0 – standartinis kablys iš rebar katalogo
 
             _kl = Spec(_data.KLGrade, _data.KLSize, _data.KLClass, _data.KLName, _data.KLPrefix, "12", 193, "", "");   // v1.13: pavadinimas – tuščias leidžiamas
+            _kl.Start = Math.Max(1, Int(_data.KLStart, 1));   // v1.14
             _kr = Spec(_data.KRGrade, _data.KRSize, _data.KRClass, _data.KRName, _data.KRPrefix, "6", 194, "", "");   // v1.13: pavadinimas – tuščias leidžiamas
+            _kr.Start = Math.Max(1, Int(_data.KRStart, 1));   // v1.14
             _krSpacing = Dbl(_data.KRSpacing, 150);
             _kGap      = Dbl(_data.KGap, 25);
             _kDist     = Dbl(_data.KDist, -1);   // ≤ 0 – c + Ø_C + Ø_S
             _eDist     = Dbl(_data.EDist, -1);   // ≤ 0 – 2·c
+            _cTop      = Dbl(_data.CTop, -1);    // ≤ 0 – c
 
             _slabPrefix = Str(_data.SlabPrefix, "Gs.Pl.K");
             _c = Spec(_data.CGrade, _data.CSize, _data.CClass, _data.CName, _data.CPrefix, "12", 336, "", "");   // v1.13: pavadinimas – tuščias leidžiamas
+            _c.Start = Math.Max(1, Int(_data.CStart, 1));   // v1.14
             _lTop   = Dbl(_data.LTop, 1700);
             _lBot   = Dbl(_data.LBot, 1700);
             _maxGap = Dbl(_data.MaxGap, 150);
@@ -362,7 +380,7 @@ namespace MonolitoArmavimas
                 Frame fr = new Frame();
                 fr.XL = F.X0 + _cover + (cPlus ? _c.D : 0.0);
                 fr.XR = F.X1 - _cover - (cMinus ? _c.D : 0.0);
-                fr.ZT = F.Z1 - _cover - dC;
+                fr.ZT = F.Z1 - (hasC ? CTop() : _cover) - dC;   // v1.15: C viršus – c_v
                 fr.ZB = hasC ? zSlabBot + _cover + _c.D : F.Z0 + _cover;
                 fr.Y0 = F.Y0 + _cover;
                 fr.Y1 = F.Y1 - _cover;
@@ -371,7 +389,7 @@ namespace MonolitoArmavimas
                 fo.XL = F.X0 + _cover;
                 fo.XR = F.X1 - _cover;
                 fo.ZT = F.Z1 - _cover;
-                fo.ZB = hasC ? zSlabBot + _cover : F.Z0 + _cover;
+                fo.ZB = F.Z0 + _cover;   // v1.16: apkaba / strypeliai – iki c nuo juostos apačios (ne nuo plokštės)
                 fo.Y0 = fr.Y0;
                 fo.Y1 = fr.Y1;
                 stripInfo = PlaceStrip(F, fr, fo);
@@ -434,7 +452,9 @@ namespace MonolitoArmavimas
             // Kopėtėlės
             // v1.11: išilginiai – per a_K nuo paviršiaus (viršuje) / nuo plokštės apačios arba juostos apačios (apačioje)
             double aK = KDist();
-            double kzu = fo.ZT + _cover - aK - _kl.D / 2.0, kzl = fo.ZB - _cover + aK + _kl.D / 2.0;
+            // v1.16: apačioje a_K – nuo plokštės apačios (su C) arba juostos apačios
+            double botRef = fr.ZT < fo.ZT - 0.1 ? fr.ZB - _cover - _c.D : fo.ZB - _cover;
+            double kzu = fo.ZT + _cover - aK - _kl.D / 2.0, kzl = botRef + aK + _kl.D / 2.0;
             if (kzu - kzl < _kl.D)
             { _err.Add("Kopėtėlės netelpa į juostos aukštį: a_K = " + Fmt(aK) + " mm per didelis."); return ""; }
             // v1.12: 2 kopėtėlės prie šonų – išilginis iškart už C nugarėlės (ir ne į C lenkimą), strypelis jį liečia iš išorės
@@ -596,7 +616,9 @@ namespace MonolitoArmavimas
         }
 
         // v1.11: a_K – nuo paviršiaus iki kopėtėlių išilginio strypo paviršiaus; tuščia – c + Ø_C + Ø_S
-        double KDist() { return _kDist > 0 ? _kDist : _cover + _c.D + _kr.D; }
+        double KDist() { return _kDist > 0 ? _kDist : CTop() + _c.D + _kr.D; }   // v1.15: nuo C viršaus
+        // v1.15: C viršutinės kojelės atstumas nuo juostos viršaus iki strypo paviršiaus; tuščia – c
+        double CTop() { return _cTop > 0 ? _cTop : _cover; }
         // v1.11: e_A – pirmoji apkaba / strypelis nuo juostos galo iki strypo paviršiaus; tuščia – 2·c. Grąžina papildomą poslinkį nuo fo.Y0 (= galas + c)
         double EShift() { return Math.Max(0.0, (_eDist > 0 ? _eDist : 2 * _cover) - _cover); }
 
@@ -708,7 +730,7 @@ namespace MonolitoArmavimas
             g.Name = s.Name;
             g.Class = s.Class;
             g.RadiusValues = new ArrayList { s.R };
-            g.NumberingSeries = new NumberingSeries(s.Prefix, 1);
+            g.NumberingSeries = new NumberingSeries(s.Prefix, s.Start);   // v1.14: pradinis numeris
             g.StartHook = hook ?? new RebarHookData { Shape = RebarHookData.RebarHookShapeEnum.NO_HOOK };
             g.EndHook = hook ?? new RebarHookData { Shape = RebarHookData.RebarHookShapeEnum.NO_HOOK };
             g.OnPlaneOffsets = new ArrayList();
@@ -846,7 +868,7 @@ namespace MonolitoArmavimas
             double xOuter = sg > 0 ? F.X0 : F.X1;
             double xBend = xOuter + sg * ax;
             double xLegStart = xBend - sg * diam / 2.0;
-            double zt = F.Z1 - ax;
+            double zt = F.Z1 - CTop() - diam / 2.0;   // v1.15: c_v
             double zb = c.ZBot + ax;
             double y0 = c.Ys[0];
 

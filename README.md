@@ -4,12 +4,16 @@ Viename `Monolito_Armavimas.dll`:
 
 | Komponentas | Versija | Įvestis | Žymė | Raidės |
 |---|---|---|---|---|
-| `Uzpildymo_Betono_Armavimas` | v1.13 | 1 juosta | `STRUCTUS_UB_ARMAV` | UA |
-| `Monolitiniu_Ruozu_Kampu_Armavimas` | v1.11 | 2 juostos | `STRUCTUS_MR_KAMPAI` | KA |
+| `Uzpildymo_Betono_Armavimas` | v1.16 | 1 juosta | `STRUCTUS_UB_ARMAV` | UA |
+| `Monolitiniu_Ruozu_Kampu_Armavimas` | v1.12 | 2 juostos | `STRUCTUS_MR_KAMPAI` | KA |
 
 **Abu patikrinti Tekloje per Open API** (žr. `CLAUDE.md`, 3 ir 9 skyriai).
 
 ## Pakeitimai
+
+UA v1.14–v1.16, KA v1.12 (2026-12-03): kiekvienam strypų tipui – „Pradinis numeris“ (tuščia – 1); C strypams – c_v,
+viršutinės kojelės atstumas nuo juostos viršaus (tuščia – c); su C O apkaba ir kopėtėlių strypeliai apačioje – iki c nuo
+juostos apačios (anksčiau nuo HC plokštės apačios).
 
 UA v1.13 (2026-12-03): strypų pavadinimus galima palikti tuščius (numatytasis tuščias). Abiejų komponentų visi laukai
 patikrinti per API (`TeklaZvalgas laukai`): po Modify reikšmės išlieka ir patenka į strypus.

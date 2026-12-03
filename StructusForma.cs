@@ -1,6 +1,7 @@
 ﻿// =====================================================================
 //  STRUCTUS komponentų dialogų bazė (Windows Forms) – bendra abiem Monolito_Armavimas komponentams
 //
+//  v1.10 (2026-12-03): kiekvienam strypų tipui – „Pradinis numeris“ (<p>Start, numatytoji 1).
 //  v1.9 (2026-12-01): „Plieno markė“ → „Armatūros klasė“, „Klasė“ → „Teklos klasė“ (numatytoji – parametras);
 //                    ActiveWhen – nenaudojamos armatūros laukai pilki ir neredaguojami (ReadOnly), reikšmės lieka.
 //  v1.8 (2026-12-01): numatytosios įrašomos ir perjungus skirtuką (neaktyvaus skirtuko laukus Tekla užpildo tik jį atidarius).
@@ -524,6 +525,7 @@ namespace MonolitoArmavimas
             AddRow("Teklos klasė", p + "Class", "Integer", cls);
             AddRow("Pavadinimas", p + "Name", "String", name);
             AddRow("Numeravimo prefiksas", p + "Prefix", "String", prefix);
+            AddRow("Pradinis numeris", p + "Start", "Integer", "1");   // v1.10: numeravimo pradžia
 
             ReinforcementCatalog cat = new ReinforcementCatalog();
             catalogs[p + "Grade"] = cat;

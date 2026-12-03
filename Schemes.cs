@@ -107,7 +107,7 @@ namespace MonolitoArmavimas
             DimV(g, L - 8 < 30 ? 30 : 120, T, T + c, V("Cover", "c"), Orange);
             Text(g, "b ≥ " + V("OMinWidth", "b_O") + " ir apkaba telpa → O apkaba;", 12, 300, Orange, 7.5f);
             Text(g, "kitaip 2 kopėtėlės prie šonų; netelpa – 1 per vidurį.", 12, 314, Ink, 7.5f);
-            Text(g, "Su C: O apkaba – C sluoksnyje, išilginiai – po C; apačia nuo plokštės apačios.", 12, 330, Ink, 7.5f);
+            Text(g, "Su C: O apkaba – per c nuo juostos paviršių, išilginiai – C viduje.", 12, 330, Ink, 7.5f);
         }
 
         // =====================================================================================
