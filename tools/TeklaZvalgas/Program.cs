@@ -1,4 +1,4 @@
-// Tik skaitymas: pažymėtų komponentų atributai ir jų strypų grupės. Modelyje nieko nekeičia.
+﻿// Tik skaitymas: pažymėtų komponentų atributai ir jų strypų grupės. Modelyje nieko nekeičia.
 using System;
 using System.IO;
 using System.Reflection;
@@ -438,7 +438,7 @@ class P
                 int i = int.MinValue; c.GetAttribute(a, ref i);
                 Console.WriteLine($"  {a} = {(i == int.MinValue ? "(nėra)" : i.ToString())}");
             }
-            foreach (var a in new[] { "Cover", "OMinWidth", "HookAngle", "HookFactor", "OSpacing", "KGap", "KDist", "KRSpacing", "EDist", "FirstDist", "OffDiam" })
+            foreach (var a in new[] { "Cover", "OMinWidth", "HookAngle", "HookFactor", "OSpacing", "KGap", "KDist", "KRSpacing", "EDist", "FirstDist", "OffDiam", "EdgeDist" })
             {
                 double d = double.MinValue; c.GetAttribute(a, ref d);
                 Console.WriteLine($"  {a} = {(d == double.MinValue ? "(nėra)" : d.ToString())}");

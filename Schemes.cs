@@ -217,6 +217,10 @@ namespace MonolitoArmavimas
             using (Pen p = new Pen(Bar, 2f)) g.DrawLine(p, 150, py0 + 35, 362, py0 + 35);
             DimV(g, 104, py0 + 30, py0 + 40, V("MaxGap", "t_max"), Orange);
             DimH(g, 316, 330, py1 + 14, V("Reach", "r"), Orange);
+            // v1.19: C prie kraštinės plokštės (e_kr), už apatinės plokštės krašto
+            using (Pen p = new Pen(Bar, 2f) { DashStyle = System.Drawing.Drawing2D.DashStyle.Dash }) g.DrawLine(p, 230, py1 + 8, 362, py1 + 8);
+            DimV(g, 214, py1, py1 + 8, "", Orange);
+            Text(g, V("EdgeDist", "e_kr") + " – kraštinė (tuščia – nėra)", 130, py1 + 10, Orange, 7.5f);
             Text(g, "Siūlė ≤ t_max, plokštės galas ≤ r nuo juostos.", 12, 336, Ink, 7.5f);
         }
 

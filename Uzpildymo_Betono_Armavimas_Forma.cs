@@ -2,6 +2,7 @@
 //  Užpildymo betono armavimas – komponento dialogas, STRUCTUS stilius
 //  VERSIJA – žr. UbInfo.VERSIJA (Info.cs)
 //
+//  v1.19 (2026-12-03): C – laukas e_kr (EdgeDist), C prie kraštinių plokščių.
 //  v1.17 (2026-12-03): C – laukas c_C „viršus apačia“ (CDist) vietoj c_v.
 //  v1.16 (2026-12-03): pastaba – apkaba / strypeliai iki juostos apačios.
 //  v1.15 (2026-12-03): C strypai – laukas c_v (CTop).
@@ -52,7 +53,7 @@ namespace MonolitoArmavimas
             ActiveWhen(useK, Bar("KR")); ActiveWhen(useK, "KRSpacing");
             ActiveWhen(() => strip() && Choice("NoLap") == 0, "MaxBarLen", "LapFactor");
             ActiveWhen(() => Choice("UseC") != 0, Bar("C"));
-            ActiveWhen(() => Choice("UseC") != 0, "SlabPrefix", "CDist", "LTop", "LBot", "MaxGap", "Reach");
+            ActiveWhen(() => Choice("UseC") != 0, "SlabPrefix", "CDist", "LTop", "LBot", "MaxGap", "Reach", "EdgeDist");
         }
 
         private static string[] Bar(string p)
@@ -131,10 +132,13 @@ namespace MonolitoArmavimas
             AddRow("L_a – apatinė kojelė, mm (0 – L)", "LBot", "Distance", "1700");
             AddRow("t_max – siūlė tarp plokščių, mm", "MaxGap", "Distance", "150");
             AddRow("r – plokštės galas iki juostos, mm", "Reach", "Distance", "300");
+            AddRow("e_kr – C prie kraštinės plokštės, mm (tuščia – nededa)", "EdgeDist", "Distance");   // v1.19
             FinishBox(page, box,
                 "Plokštės randamos abiejose juostos pusėse. Kojelės – nuo lenkimo išorės. c_C – „viršus apačia“: viršutinė kojelė nuo juostos viršaus, " +
                 "apatinė – nuo plokštės apačios iki strypo paviršiaus (pvz. 40 30; vienas skaičius – abu); juostos armatūra – C viduje. " +
-                "Kiekvienos pusės C nugarėlė – priešingame juostos šone. Pasislinkus tik plokštėms – Modify.");
+                "Kiekvienos pusės C nugarėlė – priešingame juostos šone. " +
+                "e_kr – prie kraštinės plokštės (šalia nėra kitos per t_max) C dedamas už jos krašto: nuo krašto iki strypo paviršiaus; tuščia – nededa. " +
+                "Pasislinkus tik plokštėms – Modify.");
         }
 
         private void BuildLapTab(TabPage page)

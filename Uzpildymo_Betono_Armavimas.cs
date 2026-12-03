@@ -1,8 +1,10 @@
 ﻿// =====================================================================
 //  Užpildymo betono armavimas – Tekla Structures 2026 komponentas
 //
-//  VERSIJA v1.18 (2026-12-03)
+//  VERSIJA v1.19 (2026-12-03)
 //  Versijų istorija:
+//  v1.19 (2026-12-03) C prie kraštinių plokščių (EdgeDist e_kr): prie plokštės šono, šalia kurio per t_max nėra kitos plokštės,
+//                    C dedamas už krašto e_kr atstumu (iki strypo paviršiaus); tuščia – nededa (kaip anksčiau). Netilpę juostoje – praleidžiami.
 //  v1.18 (2026-12-03) Kopėtėlių strypeliai: galai lygiai c nuo juostos apačios / viršaus (anksčiau c + Ø/2).
 //  v1.17 (2026-12-03) C strypai: c_v (CTop) pakeistas lauku CDist „viršus apačia“ – viršutinė kojelė nuo juostos viršaus,
 //                    apatinė – nuo plokštės apačios iki strypo paviršiaus (vienas skaičius – abu; tuščia – c).
@@ -133,6 +135,7 @@ namespace MonolitoArmavimas
         [StructuresField("LBot")]       public double LBot;
         [StructuresField("MaxGap")]     public double MaxGap;
         [StructuresField("Reach")]      public double Reach;
+        [StructuresField("EdgeDist")]   public double EdgeDist;  // v1.19: C prie kraštinės plokštės – nuo plokštės krašto iki strypo paviršiaus; tuščia – nededa
     }
 
     // Vieno strypų tipo savybės + duomenys iš katalogo
@@ -163,7 +166,8 @@ namespace MonolitoArmavimas
         int _nTop, _nBot, _nSide;
         double _oSpacing, _hookAngle, _hookFactor, _krSpacing, _kGap, _kDist, _eDist, _cTop, _cBot;
         string _slabPrefix;
-        double _lTop, _lBot, _maxGap, _reach;
+        double _lTop, _lBot, _maxGap, _reach, _edgeDist;
+        int _nEdgeC, _nEdgeSkip;   // v1.19: kraštinių C sudėta / netilpo
         BarSpec _ol, _os, _kl, _kr, _c;
 
         readonly List<string> _warn = new List<string>();
@@ -279,6 +283,7 @@ namespace MonolitoArmavimas
             _lBot   = Dbl(_data.LBot, 1700);
             _maxGap = Dbl(_data.MaxGap, 150);
             _reach  = Dbl(_data.Reach, 300);
+            _edgeDist = Dbl(_data.EdgeDist, -1);   // v1.19: < 0 – kraštinių C nededa
         }
 
         BarSpec Spec(string grade, string size, int cls, string name, string prefix,
@@ -410,6 +415,8 @@ namespace MonolitoArmavimas
             string msg = string.Format("{0} {1}: grupių {2}", UbInfo.PLUGIN, UbInfo.VERSIJA, _nGroups);
             if (_useC) msg += ", C strypų " + cBars;
             if (cShifted > 0) msg += " (paslinkta per Ø dėl sutampančių siūlių: " + cShifted + ")";
+            if (_nEdgeC > 0) msg += ", iš jų prie kraštinių plokščių " + _nEdgeC;
+            if (_nEdgeSkip > 0) msg += " (netilpo juostoje: " + _nEdgeSkip + ")";
             if (stripInfo.Length > 0) msg += ", " + stripInfo;
             if (_nFailed > 0) msg += ". Nepavyko sukurti grupių: " + _nFailed;
             Operation.DisplayPrompt(msg + ".");
@@ -826,6 +833,33 @@ namespace MonolitoArmavimas
                 Hit h = new Hit();
                 h.Sg = sg; h.Y = yj; h.XEnd = xEnd; h.ZBot = Math.Max(A.Z0, B.Z0);
                 hits.Add(h);
+            }
+
+            // v1.19: kraštinės plokštės – šonas, prie kurio per t_max nėra kitos plokštės; C – už krašto, e_kr iki strypo paviršiaus
+            if (_edgeDist < 0) return;
+            double d = _c.D, yMin = F.Y0 + _cover + d / 2.0, yMax = F.Y1 - _cover - d / 2.0;
+            for (int i = 0; i < slabs.Count; i++)
+            {
+                Box A = slabs[i];
+                for (int e = -1; e <= 1; e += 2)
+                {
+                    bool neighbour = false;
+                    foreach (Box B in slabs)
+                    {
+                        if (B == A) continue;
+                        double gap = e < 0 ? A.Y0 - B.Y1 : B.Y0 - A.Y1;
+                        if (gap >= -5.0 && gap <= _maxGap && (e < 0 ? B.Yc < A.Yc : B.Yc > A.Yc)) { neighbour = true; break; }
+                    }
+                    if (neighbour) continue;
+                    double edge = e < 0 ? A.Y0 : A.Y1;
+                    if (edge < F.Y0 - TOL || edge > F.Y1 + TOL) continue;   // plokštės kraštas už juostos – ne šios juostos kraštas
+                    double y = edge + e * (_edgeDist + d / 2.0);
+                    if (y < yMin - 0.5 || y > yMax + 0.5) { _nEdgeSkip++; continue; }
+                    Hit h = new Hit();
+                    h.Sg = sg; h.Y = y; h.XEnd = sg > 0 ? A.X0 : A.X1; h.ZBot = A.Z0;
+                    hits.Add(h);
+                    _nEdgeC++;
+                }
             }
         }
 
