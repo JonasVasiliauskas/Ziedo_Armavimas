@@ -4,12 +4,15 @@ Viename `Monolito_Armavimas.dll`:
 
 | Komponentas | Versija | Įvestis | Žymė | Raidės |
 |---|---|---|---|---|
-| `Uzpildymo_Betono_Armavimas` | v1.12 | 1 juosta | `STRUCTUS_UB_ARMAV` | UA |
+| `Uzpildymo_Betono_Armavimas` | v1.13 | 1 juosta | `STRUCTUS_UB_ARMAV` | UA |
 | `Monolitiniu_Ruozu_Kampu_Armavimas` | v1.11 | 2 juostos | `STRUCTUS_MR_KAMPAI` | KA |
 
 **Abu patikrinti Tekloje per Open API** (žr. `CLAUDE.md`, 3 ir 9 skyriai).
 
 ## Pakeitimai
+
+UA v1.13 (2026-12-03): strypų pavadinimus galima palikti tuščius (numatytasis tuščias). Abiejų komponentų visi laukai
+patikrinti per API (`TeklaZvalgas laukai`): po Modify reikšmės išlieka ir patenka į strypus.
 
 KA v1.11 (2026-12-03): T mazge antrasis lankstinys – kitame lygyje (h₂), kad nesikirstų su pirmuoju; lankstinių
 pavadinimą galima palikti tuščią (numatytasis tuščias).

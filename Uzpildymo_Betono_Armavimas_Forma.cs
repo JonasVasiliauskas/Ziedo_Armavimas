@@ -2,6 +2,7 @@
 //  Užpildymo betono armavimas – komponento dialogas, STRUCTUS stilius
 //  VERSIJA – žr. UbInfo.VERSIJA (Info.cs)
 //
+//  v1.13 (2026-12-03): pavadinimų laukai – tuščias leidžiamas (nebeužpildomi).
 //  v1.12 (2026-12-03): 2 kopėtėlės su C – arčiau šono (pastaba).
 //  v1.11 (2026-12-03): kopėtėlės – laukas a_K (KDist), strypeliai iki c; e_A (EDist) – 1-oji apkaba / strypelis nuo galo; pastabos.
 //  v1.10 (2026-12-03): pastabos – O apkaba C sluoksnyje, išilginiai po C, kopėtėlių strypeliai išorėje.
@@ -76,7 +77,7 @@ namespace MonolitoArmavimas
         private void BuildLongTab(TabPage page)
         {
             GroupBox box = NewBox("O apkabos išilginiai strypai");
-            AddBarRows("OL", "Ø_I", "12", "Armatūra", "", "193");
+            AddBarRows("OL", "Ø_I", "12", "", "", "193");   // v1.13: pavadinimas – tuščias leidžiamas
             AddRow("n_v – strypų viršuje (≥ 2)", "NTop", "Integer", "2");
             AddRow("n_a – strypų apačioje (≥ 2)", "NBot", "Integer", "2");
             AddRow("n_š – kiekviename šone", "NSide", "Integer", "0");
@@ -88,7 +89,7 @@ namespace MonolitoArmavimas
         private void BuildOTab(TabPage page)
         {
             GroupBox box = NewBox("Apkabos");
-            AddBarRows("OS", "Ø_A", "6", "Lankstinys", "", "350");
+            AddBarRows("OS", "Ø_A", "6", "", "", "350");   // v1.13: pavadinimas – tuščias leidžiamas
             AddRow("s_A – apkabų žingsnis, mm", "OSpacing", "Distance", "250");
             AddRow("α – kablio kampas (90 / 135 / 180), °", "HookAngle", "Double", "135");
             AddRow("l_k – kablio ilgis, ×Ø (tuščia – katalogas)", "HookFactor", "Double");
@@ -101,12 +102,12 @@ namespace MonolitoArmavimas
         private void BuildLadderTab(TabPage page)
         {
             GroupBox box2 = NewBox("Strypeliai (vertikalūs)");
-            AddBarRows("KR", "Ø_S", "6", "Armatūra", "", "194");
+            AddBarRows("KR", "Ø_S", "6", "", "", "194");   // v1.13: pavadinimas – tuščias leidžiamas
             AddRow("s_S – strypelių žingsnis, mm", "KRSpacing", "Distance", "150");
             FinishBox(page, box2, null);
 
             GroupBox box1 = NewBox("Išilginiai strypai (viršus ir apačia)");
-            AddBarRows("KL", "Ø_K", "12", "Armatūra", "", "193");
+            AddBarRows("KL", "Ø_K", "12", "", "", "193");   // v1.13: pavadinimas – tuščias leidžiamas
             AddRow("g_k – mažiausias tarpas, mm", "KGap", "Distance", "25");
             AddRow("a_K – išilginiai nuo paviršiaus, mm (tuščia – c + Ø_C + Ø_S)", "KDist", "Distance");
             FinishBox(page, box1,
@@ -120,7 +121,7 @@ namespace MonolitoArmavimas
         {
             GroupBox box = NewBox("C lankstiniai siūlėse");
             AddRow("Plokščių prefiksas", "SlabPrefix", "String", "Gs.Pl.K");
-            AddBarRows("C", "Ø_C", "12", "Lankstinys", "", "336");
+            AddBarRows("C", "Ø_C", "12", "", "", "336");   // v1.13: pavadinimas – tuščias leidžiamas
             AddRow("L_v – viršutinė kojelė, mm", "LTop", "Distance", "1700");
             AddRow("L_a – apatinė kojelė, mm (0 – L)", "LBot", "Distance", "1700");
             AddRow("t_max – siūlė tarp plokščių, mm", "MaxGap", "Distance", "150");

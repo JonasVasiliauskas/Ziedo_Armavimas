@@ -1,8 +1,9 @@
 ﻿// =====================================================================
 //  Užpildymo betono armavimas – Tekla Structures 2026 komponentas
 //
-//  VERSIJA v1.12 (2026-12-03)
+//  VERSIJA v1.13 (2026-12-03)
 //  Versijų istorija:
+//  v1.13 (2026-12-03) Strypų pavadinimai – numatytasis tuščias (galima palikti tuščią; anksčiau tuščias → „Armatūra“ / „Lankstinys“).
 //  v1.12 (2026-12-03) 2 kopėtėlės su C: patrauktos į išorę – išilginis iškart už C nugarėlės (ne į C lenkimą), strypelis jį liečia
 //                    iš išorės (C nugarėlės plokštumoje, ≈ c + Ø_C − Ø_S nuo šono; prie C – paslenkamas). Be C – kaip anksčiau (per c).
 //  v1.11 (2026-12-03) Kopėtėlės: strypeliai per visą aukštį iki apsauginio c (kaip O apkaba), sutampantys su C – paslenkami šalia C;
@@ -234,24 +235,24 @@ namespace MonolitoArmavimas
             _noLap     = Int(_data.NoLap, 0) != 0;
 
             // v1.9: numatytosios – pagal Emilijos rankinius karkasus (TEST_EJ); prefiksai tušti
-            _ol = Spec(_data.OLGrade, _data.OLSize, _data.OLClass, _data.OLName, _data.OLPrefix, "12", 193, "Armatūra", "");
+            _ol = Spec(_data.OLGrade, _data.OLSize, _data.OLClass, _data.OLName, _data.OLPrefix, "12", 193, "", "");   // v1.13: pavadinimas – tuščias leidžiamas
             _nTop  = Math.Max(2, Int(_data.NTop, 2));
             _nBot  = Math.Max(2, Int(_data.NBot, 2));
             _nSide = Math.Max(0, Int(_data.NSide, 0));
-            _os = Spec(_data.OSGrade, _data.OSSize, _data.OSClass, _data.OSName, _data.OSPrefix, "6", 350, "Lankstinys", "");
+            _os = Spec(_data.OSGrade, _data.OSSize, _data.OSClass, _data.OSName, _data.OSPrefix, "6", 350, "", "");   // v1.13: pavadinimas – tuščias leidžiamas
             _oSpacing   = Dbl(_data.OSpacing, 250);
             _hookAngle  = Dbl(_data.HookAngle, 135);
             _hookFactor = Dbl(_data.HookFactor, 0);   // 0 – standartinis kablys iš rebar katalogo
 
-            _kl = Spec(_data.KLGrade, _data.KLSize, _data.KLClass, _data.KLName, _data.KLPrefix, "12", 193, "Armatūra", "");
-            _kr = Spec(_data.KRGrade, _data.KRSize, _data.KRClass, _data.KRName, _data.KRPrefix, "6", 194, "Armatūra", "");
+            _kl = Spec(_data.KLGrade, _data.KLSize, _data.KLClass, _data.KLName, _data.KLPrefix, "12", 193, "", "");   // v1.13: pavadinimas – tuščias leidžiamas
+            _kr = Spec(_data.KRGrade, _data.KRSize, _data.KRClass, _data.KRName, _data.KRPrefix, "6", 194, "", "");   // v1.13: pavadinimas – tuščias leidžiamas
             _krSpacing = Dbl(_data.KRSpacing, 150);
             _kGap      = Dbl(_data.KGap, 25);
             _kDist     = Dbl(_data.KDist, -1);   // ≤ 0 – c + Ø_C + Ø_S
             _eDist     = Dbl(_data.EDist, -1);   // ≤ 0 – 2·c
 
             _slabPrefix = Str(_data.SlabPrefix, "Gs.Pl.K");
-            _c = Spec(_data.CGrade, _data.CSize, _data.CClass, _data.CName, _data.CPrefix, "12", 336, "Lankstinys", "");
+            _c = Spec(_data.CGrade, _data.CSize, _data.CClass, _data.CName, _data.CPrefix, "12", 336, "", "");   // v1.13: pavadinimas – tuščias leidžiamas
             _lTop   = Dbl(_data.LTop, 1700);
             _lBot   = Dbl(_data.LBot, 1700);
             _maxGap = Dbl(_data.MaxGap, 150);

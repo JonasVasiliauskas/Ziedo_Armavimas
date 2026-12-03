@@ -1,0 +1,14 @@
+Variant int 0
+Cover double 30
+OffDiam double 14
+Leg1 double 450
+Leg2 double 420
+FirstDist double 60
+H1 string 40 50
+H2 string 
+H3 string 70
+KGrade string B500B
+KSize string 10
+KClass int 353
+KName string TestKA
+KPrefix string KA

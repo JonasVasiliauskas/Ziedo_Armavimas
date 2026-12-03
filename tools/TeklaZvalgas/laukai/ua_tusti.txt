@@ -1,0 +1,10 @@
+OLName string 
+OLPrefix string 
+OSName string 
+OSPrefix string 
+KLName string 
+KLPrefix string 
+KRName string 
+KRPrefix string 
+CName string 
+CPrefix string 

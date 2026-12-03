@@ -304,6 +304,51 @@ class P
             model.CommitChanges();
             return;
         }
+        if (_args.Length > 2 && _args[0] == "laukai")
+        {
+            // laukai <id> <failas> – laukų testas: failo eilutės „Vardas tipas reikšmė“ (tipas int|double|string; reikšmė gali būti tuščia).
+            // Įrašo visus, Modify, perskaito komponentą iš naujo ir lygina; išveda strypų grupių savybes.
+            if (!Bandomasis(model)) { Console.WriteLine("Ne bandomasis modelis – nerašau"); return; }
+            int cid = int.Parse(_args[1]);
+            var comp0 = model.SelectModelObject(new Tekla.Structures.Identifier(cid)) as BaseComponent;
+            if (comp0 == null) { Console.WriteLine("Nerastas komponentas"); return; }
+            var ic = System.Globalization.CultureInfo.InvariantCulture;
+            var rows = new System.Collections.Generic.List<string[]>();
+            foreach (var line in System.IO.File.ReadAllLines(_args[2]))
+            {
+                if (line.Trim().Length == 0 || line.StartsWith("#")) continue;
+                var p = line.Split(new[] { ' ' }, 3);
+                rows.Add(new[] { p[0], p[1], p.Length > 2 ? p[2] : "" });
+            }
+            foreach (var r in rows)
+            {
+                if (r[1] == "int") comp0.SetAttribute(r[0], int.Parse(r[2]));
+                else if (r[1] == "double") comp0.SetAttribute(r[0], double.Parse(r[2], ic));
+                else comp0.SetAttribute(r[0], r[2]);
+            }
+            Console.WriteLine("Modify: " + comp0.Modify());
+            model.CommitChanges();
+            var comp1 = model.SelectModelObject(new Tekla.Structures.Identifier(cid)) as BaseComponent;
+            int bad = 0;
+            foreach (var r in rows)
+            {
+                string got;
+                if (r[1] == "int") { int v = int.MinValue; comp1.GetAttribute(r[0], ref v); got = v.ToString(); }
+                else if (r[1] == "double") { double v = double.MinValue; comp1.GetAttribute(r[0], ref v); got = v.ToString(ic); }
+                else { string v = "(nėra)"; comp1.GetAttribute(r[0], ref v); got = v; }
+                bool ok = r[1] == "double" ? Math.Abs(double.Parse(got, ic) - double.Parse(r[2], ic)) < 1e-6 : got == r[2];
+                if (!ok) { bad++; Console.WriteLine($"  NEIŠLIKO {r[0]}: įrašyta „{r[2]}“, yra „{got}“"); }
+            }
+            Console.WriteLine($"Laukų {rows.Count}, neišliko {bad}");
+            var chl = comp1.GetChildren();
+            while (chl.MoveNext())
+            {
+                var g = chl.Current as RebarGroup; if (g == null) continue;
+                int cnt = 0; g.GetReportProperty("NUMBER", ref cnt);
+                Console.WriteLine($"  grupė: pav=„{g.Name}“ Ø{g.Size} kl={g.Class} markė={g.Grade} pref=„{g.NumberingSeries.Prefix}“ nr={g.NumberingSeries.StartNumber} strypų={cnt}");
+            }
+            return;
+        }
         // „id <n>“ – komponentas pagal ID; kitaip – pažymėti objektai
         var list = new System.Collections.Generic.List<object>();
         if (_args.Length > 2 && _args[0] == "setid")
