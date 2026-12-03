@@ -1,8 +1,10 @@
 ﻿// =====================================================================
 //  Užpildymo betono armavimas – Tekla Structures 2026 komponentas
 //
-//  VERSIJA v1.20 (2026-12-03)
+//  VERSIJA v1.21 (2026-12-03)
 //  Versijų istorija:
+//  v1.21 (2026-12-03) C nededami siūlėse, kurias kerta plokštės anga (BooleanPart: slab cut, part / polygon cut; line cut ir fitting – ne):
+//                    siūlė ± Ø/2, nuo plokštės galo per ilgesnę kojelę. Laukas CutC: Nedėti (numatytasis) / Dėti. Pranešime – kiek praleista.
 //  v1.20 (2026-12-03) Kraštiniai C dedami visada – ir už juostos ribų (gretimame ruože / užpildymo betone); v1.19 tokius praleisdavo.
 //  v1.19 (2026-12-03) C prie kraštinių plokščių (EdgeDist e_kr): prie plokštės šono, šalia kurio per t_max nėra kitos plokštės,
 //                    C dedamas už krašto e_kr atstumu (iki strypo paviršiaus); tuščia – nededa (kaip anksčiau). Netilpę juostoje – praleidžiami.
@@ -137,6 +139,7 @@ namespace MonolitoArmavimas
         [StructuresField("MaxGap")]     public double MaxGap;
         [StructuresField("Reach")]      public double Reach;
         [StructuresField("EdgeDist")]   public double EdgeDist;  // v1.19: C prie kraštinės plokštės – nuo plokštės krašto iki strypo paviršiaus; tuščia – nededa
+        [StructuresField("CutC")]       public int    CutC;      // v1.21: C siūlėse su anga (iškirpimu): 0 – nedėti (numatytasis), 1 – dėti
     }
 
     // Vieno strypų tipo savybės + duomenys iš katalogo
@@ -169,6 +172,8 @@ namespace MonolitoArmavimas
         string _slabPrefix;
         double _lTop, _lBot, _maxGap, _reach, _edgeDist;
         int _nEdgeC;   // v1.19: kraštinių C sudėta
+        bool _cutC;        // v1.21: true – C dėti ir per angas
+        int _nCutSkip;     // v1.21: C praleista dėl angų
         BarSpec _ol, _os, _kl, _kr, _c;
 
         readonly List<string> _warn = new List<string>();
@@ -285,6 +290,7 @@ namespace MonolitoArmavimas
             _maxGap = Dbl(_data.MaxGap, 150);
             _reach  = Dbl(_data.Reach, 300);
             _edgeDist = Dbl(_data.EdgeDist, -1);   // v1.19: < 0 – kraštinių C nededa
+            _cutC = Int(_data.CutC, 0) != 0;       // v1.21
         }
 
         BarSpec Spec(string grade, string size, int cls, string name, string prefix,
@@ -417,6 +423,7 @@ namespace MonolitoArmavimas
             if (_useC) msg += ", C strypų " + cBars;
             if (cShifted > 0) msg += " (paslinkta per Ø dėl sutampančių siūlių: " + cShifted + ")";
             if (_nEdgeC > 0) msg += ", iš jų prie kraštinių plokščių " + _nEdgeC;
+            if (_nCutSkip > 0) msg += ", praleista dėl angų " + _nCutSkip;
             if (stripInfo.Length > 0) msg += ", " + stripInfo;
             if (_nFailed > 0) msg += ". Nepavyko sukurti grupių: " + _nFailed;
             Operation.DisplayPrompt(msg + ".");
@@ -830,6 +837,7 @@ namespace MonolitoArmavimas
                 if (yj < F.Y0 - TOL || yj > F.Y1 + TOL) continue;
 
                 double xEnd = sg > 0 ? (A.X0 + B.X0) / 2.0 : (A.X1 + B.X1) / 2.0;
+                if (CutAcross(A, yj, xEnd, sg) || CutAcross(B, yj, xEnd, sg)) { _nCutSkip++; continue; }   // v1.21: anga siūlėje
                 Hit h = new Hit();
                 h.Sg = sg; h.Y = yj; h.XEnd = xEnd; h.ZBot = Math.Max(A.Z0, B.Z0);
                 hits.Add(h);
@@ -855,12 +863,35 @@ namespace MonolitoArmavimas
                     if (edge < F.Y0 - TOL || edge > F.Y1 + TOL) continue;   // plokštės kraštas už juostos – ne šios juostos kraštas
                     double y = edge + e * (_edgeDist + d / 2.0);
                     // v1.20: dedama visada – ir už juostos ribų (gretimame ruože / užpildymo betone), kaip prašė Emilija
+                    double xe = sg > 0 ? A.X0 : A.X1;
+                    if (CutAcross(A, y, xe, sg)) { _nCutSkip++; continue; }   // v1.21
                     Hit h = new Hit();
-                    h.Sg = sg; h.Y = y; h.XEnd = sg > 0 ? A.X0 : A.X1; h.ZBot = A.Z0;
+                    h.Sg = sg; h.Y = y; h.XEnd = xe; h.ZBot = A.Z0;
                     hits.Add(h);
                     _nEdgeC++;
                 }
             }
+        }
+
+        // v1.21: ar plokštės s iškirpimas (BooleanPart – slab cut, part / polygon cut; ne line cut ir ne fitting) kerta C vietą:
+        // siūlės linija y ± Ø/2, nuo plokštės galo xEnd į plokštę per ilgesnę kojelę
+        bool CutAcross(Box s, double y, double xEnd, double sg)
+        {
+            if (_cutC || s.P == null) return false;
+            double r = _c.D / 2.0 + 1.0, len = Math.Max(_lTop, _lBot);
+            double xa = sg > 0 ? xEnd - _cover : xEnd - len, xb = sg > 0 ? xEnd + len : xEnd + _cover;
+            ModelObjectEnumerator en = s.P.GetBooleans();
+            while (en.MoveNext())
+            {
+                BooleanPart bp = en.Current as BooleanPart;
+                if (bp == null || bp.OperativePart == null) continue;
+                bp.OperativePart.Select();
+                Solid so = bp.OperativePart.GetSolid();
+                if (so == null) continue;
+                TPoint mn = so.MinimumPoint, mx = so.MaximumPoint;
+                if (mn.Y < y + r && mx.Y > y - r && mn.X < xb && mx.X > xa) return true;
+            }
+            return false;
         }
 
         static List<Cluster> MakeClusters(List<Hit> hits)

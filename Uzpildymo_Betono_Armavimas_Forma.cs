@@ -2,6 +2,7 @@
 //  Užpildymo betono armavimas – komponento dialogas, STRUCTUS stilius
 //  VERSIJA – žr. UbInfo.VERSIJA (Info.cs)
 //
+//  v1.21 (2026-12-03): C – „C siūlėse su anga“ (CutC).
 //  v1.20 (2026-12-03): pastaba – kraštinis C dedamas ir už juostos ribų.
 //  v1.19 (2026-12-03): C – laukas e_kr (EdgeDist), C prie kraštinių plokščių.
 //  v1.17 (2026-12-03): C – laukas c_C „viršus apačia“ (CDist) vietoj c_v.
@@ -54,7 +55,7 @@ namespace MonolitoArmavimas
             ActiveWhen(useK, Bar("KR")); ActiveWhen(useK, "KRSpacing");
             ActiveWhen(() => strip() && Choice("NoLap") == 0, "MaxBarLen", "LapFactor");
             ActiveWhen(() => Choice("UseC") != 0, Bar("C"));
-            ActiveWhen(() => Choice("UseC") != 0, "SlabPrefix", "CDist", "LTop", "LBot", "MaxGap", "Reach", "EdgeDist");
+            ActiveWhen(() => Choice("UseC") != 0, "SlabPrefix", "CDist", "LTop", "LBot", "MaxGap", "Reach", "EdgeDist", "CutC");
         }
 
         private static string[] Bar(string p)
@@ -134,11 +135,13 @@ namespace MonolitoArmavimas
             AddRow("t_max – siūlė tarp plokščių, mm", "MaxGap", "Distance", "150");
             AddRow("r – plokštės galas iki juostos, mm", "Reach", "Distance", "300");
             AddRow("e_kr – C prie kraštinės plokštės, mm (tuščia – nededa)", "EdgeDist", "Distance");   // v1.19
+            AddCombo("C siūlėse su anga", "CutC", new string[] { "Nedėti", "Dėti" });   // v1.21
             FinishBox(page, box,
                 "Plokštės randamos abiejose juostos pusėse. Kojelės – nuo lenkimo išorės. c_C – „viršus apačia“: viršutinė kojelė nuo juostos viršaus, " +
                 "apatinė – nuo plokštės apačios iki strypo paviršiaus (pvz. 40 30; vienas skaičius – abu); juostos armatūra – C viduje. " +
                 "Kiekvienos pusės C nugarėlė – priešingame juostos šone. " +
                 "e_kr – prie kraštinės plokštės (šalia nėra kitos per t_max) C dedamas už jos krašto: nuo krašto iki strypo paviršiaus (ir už juostos ribų – gretimame ruože); tuščia – nededa. " +
+                "Siūlėse, kurias kerta plokštės anga (slab cut, part / polygon cut) – C nededamas (galima „Dėti“). " +
                 "Pasislinkus tik plokštėms – Modify.");
         }
 

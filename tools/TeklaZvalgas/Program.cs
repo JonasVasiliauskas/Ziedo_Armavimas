@@ -205,6 +205,41 @@ class P
             model.CommitChanges();
             return;
         }
+        if (_args.Length == 2 && _args[0] == "nekirpti")
+        {
+            // nekirpti <iškirpimo id> – pašalinti bandomąjį iškirpimą (tik BooleanPart, tik bandomajame modelyje)
+            if (!Bandomasis(model)) { Console.WriteLine("Ne bandomasis modelis – netrinu"); return; }
+            var bp = model.SelectModelObject(new Tekla.Structures.Identifier(int.Parse(_args[1]))) as BooleanPart;
+            if (bp == null) { Console.WriteLine("Tai ne iškirpimas – netrinu"); return; }
+            Console.WriteLine($"Iškirpimas {_args[1]} pašalintas: {bp.Delete()}");
+            model.CommitChanges();
+            return;
+        }
+        if (_args.Length == 6 && _args[0] == "kirpti")
+        {
+            // kirpti <plokštės id> x0 y0 x1 y1 – stačiakampis polygon cut per visą plokštės aukštį (tik bandomajame modelyje)
+            if (!Bandomasis(model)) { Console.WriteLine("Ne bandomasis modelis – nekerpu"); return; }
+            var sl = model.SelectModelObject(new Tekla.Structures.Identifier(int.Parse(_args[1]))) as Part;
+            if (sl == null) { Console.WriteLine("Nerasta plokštė"); return; }
+            var so = sl.GetSolid();
+            double x0 = double.Parse(_args[2]), y0 = double.Parse(_args[3]), x1 = double.Parse(_args[4]), y1 = double.Parse(_args[5]);
+            double zc = (so.MinimumPoint.Z + so.MaximumPoint.Z) / 2.0, h = so.MaximumPoint.Z - so.MinimumPoint.Z + 100;
+            var cp = new ContourPlate();
+            foreach (var p in new[] { new[] { x0, y0 }, new[] { x1, y0 }, new[] { x1, y1 }, new[] { x0, y1 } })
+                cp.AddContourPoint(new ContourPoint(new Tekla.Structures.Geometry3d.Point(p[0], p[1], zc), null));
+            cp.Profile.ProfileString = "PL" + h.ToString("0");
+            cp.Material.MaterialString = "C40/50";
+            cp.Class = BooleanPart.BooleanOperativeClassName;
+            cp.Name = "TEST_ANGA";
+            cp.Position.Depth = Position.DepthEnum.MIDDLE;
+            Console.WriteLine("Operatyvinė: " + cp.Insert());
+            var bp = new BooleanPart { Father = sl };
+            bp.SetOperativePart(cp);
+            Console.WriteLine($"Iškirpimas plokštėje {sl.Identifier.ID}: {bp.Insert()} id={bp.Identifier.ID}");
+            cp.Delete();
+            model.CommitChanges();
+            return;
+        }
         if (_args.Length > 0 && _args[0] == "detales")
         {
             // detales – detalių kiekis pagal prefiksą ir profilį (tik skaito)
